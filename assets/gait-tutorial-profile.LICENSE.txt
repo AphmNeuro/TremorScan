@@ -1,0 +1,8 @@
+Video: A Man Walking o the Side Walk
+Creator: Omar Zahid
+Source: https://www.pexels.com/video/a-man-walking-o-the-side-walk-6764581/
+License: https://www.pexels.com/license/
+Retrieved: 2026-12-15
+Educational app tutorial; no claim about health or endorsement.
+Changes: excerpt 4-11 seconds; fixed crop 866:266:400:320 from downloaded 1280x720 source; audio removed; H.264 MP4 re-encoding. Original 25fps and playback speed retained.
+Real-world distance is unknown.
