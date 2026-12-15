@@ -82,6 +82,11 @@ export function analyzeGait(frames,meta,events,options={}){
   for(const [key,label]of [['single','Simple appui'],['double','Double appui']]){const supports=c.map(x=>({cycle:x,...(supportIn(x,cycles.G,cycles.D)||{})})).filter(x=>finite(x[key]));stat(key+'_'+side,label,supports.map(x=>x[key]),'s','Événements cohérents des deux côtés sur tout le cycle requis.',side);stat(key+'_pct_'+side,label+' (% du cycle)',supports.map(x=>100*x[key]/x.cycle.cycle),'%','Cycle bilatéral complet requis.',side);}
  }
  add('mean_speed','Vitesse moyenne sur distance mesurée',speedFromDistance(options.distance,options.firstPass,options.lastPass),'m/s',1,'Distance réelle et deux instants de passage distincts requis.');
+ const a=options.firstPass,b=options.lastPass,passContacts=contacts.filter(e=>e.t>a&&e.t<=b);
+ const passCovered=finite(a)&&finite(b)&&a>=start&&b<=end&&b>a;
+ const alternating=passContacts.every((e,i)=>!i||e.side!==passContacts[i-1].side);
+ const estimate=passCovered&&alternating&&passContacts.length>=2&&finite(options.distance)&&options.distance>0?options.distance/passContacts.length:null;
+ add('mean_step_estimated','Longueur moyenne du pas estimée (A–B)',estimate,'m/pas',passContacts.length,'Distance positive, passages A/B dans le segment analysé et au moins deux contacts alternés requis. Estimation globale, sensible aux pas partiels aux extrémités.');
  let h=null;try{if(options.calibration?.points?.length===4)h=homography(options.calibration.points,options.calibration.length,options.calibration.width);}catch(e){add('calibration','Calibration au sol',null,'',0,e.message);}
  const contactAt=e=>{let best=null;for(const f of frames)if(!best||Math.abs(f.t-e.t)<Math.abs(best.t-e.t))best=f;const p=best?.p?.[SIDES[e.side].heel];return best&&Math.abs(best.t-e.t)<=PARAMS.maxGap&&validPoint(p)&&h?project(h,p):null;};
  const distanceSets={G:{step:[],stride:[],width:[]},D:{step:[],stride:[],width:[]}};
@@ -98,5 +103,6 @@ export function analyzeGait(frames,meta,events,options={}){
  const trunk=series.trunk.map(x=>x.v).filter(finite);add('trunk_mean','Inclinaison projetée moyenne du tronc',mean(trunk),'°',trunk.length,'Épaules et hanches visibles requises.');add('trunk_amplitude','Inclinaison du tronc · amplitude P95–P5',trunk.length>=12?quantile(trunk,.95)-quantile(trunk,.05):null,'°',trunk.length,'Suivi du tronc trop bref.');
  for(const [key,label]of [['arm','Balancement des bras'],['step','Durée des pas'],['cycle','Durée des cycles'],['stance','Temps d’appui'],['swing','Temps d’oscillation'],['distance_step','Longueur des pas'],['distance_stride','Longueur des enjambées']])add('asymmetry_'+key,'Asymétrie · '+label,asymmetry(averages.D[key],averages.G[key]),'%',null,'Deux valeurs positives exploitables, avec moyenne non quasi nulle, requises.');
  const quality=IDS.map(id=>({id,coverage:frames.filter(f=>validPoint(f.p?.[id])).length/Math.max(1,frames.length)}));
- return {metrics,series,events:ordered,prepared,quality,cycles,options:{...options,start,end},params:PARAMS};
+ const visibleMetrics=options.spatialEnabled===false?metrics.filter(m=>!m.key.startsWith('distance_')&&!m.key.startsWith('asymmetry_distance')&&m.key!=='calibration'):metrics;
+ return {metrics:visibleMetrics,series,events:ordered,prepared,quality,cycles,options:{...options,start,end},params:PARAMS};
 }
