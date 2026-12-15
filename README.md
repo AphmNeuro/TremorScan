@@ -106,3 +106,22 @@ Photo conservee uniquement dans tests/artifacts, non publiee dans dist.
 Detection sur cette photo non clinique ne valide pas la precision anatomique.
 Video reelle et Safari iPhone non testes pour ce module. Aucun envoi de media.
 Le workflow ajoute les liens Main/Visage/Posture sur les deux versions.
+
+
+## GaitScan V1
+
+Page `gait.html`, calculs independants dans `src/gait-math.js`, traitement
+video dans `src/gait-session.js` (reutilise import et nettoyage VideoSession),
+inference Pose Full dans un worker local, UI et exports CSV separes.
+Navigation ajoutee par le workflow existant ; aucun media de test dans dist.
+Methode et limites : `docs/gait-method.html`.
+Tests numeriques : `node --test tests/gait.test.mjs`.
+Tests navigateur Edge : `tests/gait-ui.mjs` et `tests/gait-negative-ui.mjs`.
+Reference : animation de marche Muybridge (domaine public) reencodee en WebM
+pour verifier le pipeline, pas pour valider des parametres physiologiques.
+Tests obtenus localement : extraction de pose sur video, correction des
+contacts, recalcul de cadence, 8 m / 4 s = 2 m/s, export ON/OFF, affichage
+390/1280 px, annulation et fichier invalide / video sans personne.
+Pas de validation Safari iPhone reel ni de validation clinique des mesures.
+Le CSV indique les parametres, la vue, les intervalles pose/vitesse et la
+calibration ; les longueurs metriques restent vides sans plan du sol calibre.
