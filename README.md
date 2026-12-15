@@ -125,3 +125,16 @@ contacts, recalcul de cadence, 8 m / 4 s = 2 m/s, export ON/OFF, affichage
 Pas de validation Safari iPhone reel ni de validation clinique des mesures.
 Le CSV indique les parametres, la vue, les intervalles pose/vitesse et la
 calibration ; les longueurs metriques restent vides sans plan du sol calibre.
+
+
+### GaitScan V1.1 — revue synchronisee et tutoriel
+
+Le lecteur et la frise sont regroupes dans une fenetre de verification.
+Les passages A/B se marquent en touchant la video au ralenti. La calibration
+au sol est retiree de l'interface : seule une longueur moyenne globale est
+estimee par distance / nombre de contacts dans ]A,B], avec biais de bord
+signale. Pas de longueur individuelle droite/gauche ni de largeur de pas.
+Le tutoriel distribue assets/gait-tutorial.webm, reencodage de l'animation
+Muybridge du domaine public citee dans docs/gait-method.html. La temporalite
+est illustrative ; toute distance saisie dans cet exemple est fictive.
+Le CSV identifie le mode tutoriel. Aucun media de patient n'est distribue.
