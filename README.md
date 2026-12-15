@@ -134,7 +134,4 @@ Les passages A/B se marquent en touchant la video au ralenti. La calibration
 au sol est retiree de l'interface : seule une longueur moyenne globale est
 estimee par distance / nombre de contacts dans ]A,B], avec biais de bord
 signale. Pas de longueur individuelle droite/gauche ni de largeur de pas.
-Le tutoriel distribue assets/gait-tutorial.webm, reencodage de l'animation
-Muybridge du domaine public citee dans docs/gait-method.html. La temporalite
-est illustrative ; toute distance saisie dans cet exemple est fictive.
-Le CSV identifie le mode tutoriel. Aucun media de patient n'est distribue.
+Le tutoriel actuel utilise assets/gait-tutorial-profile.mp4 : vidéo réelle de profil d’Omar Zahid (Pexels 6764581), sous licence Pexels. Extrait 4–11 s, recadrage fixe, sans son, vitesse conservée ; bras et jambes visibles, marche vers la gauche. Distance inconnue, laissée vide. La personne n’est pas présentée comme patient. Le CSV identifie le mode tutoriel. Source et licence : docs/gait-method.html.
