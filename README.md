@@ -135,3 +135,7 @@ au sol est retiree de l'interface : seule une longueur moyenne globale est
 estimee par distance / nombre de contacts dans ]A,B], avec biais de bord
 signale. Pas de longueur individuelle droite/gauche ni de largeur de pas.
 Le tutoriel actuel utilise assets/gait-tutorial-profile.mp4 : vidéo réelle de profil d’Omar Zahid (Pexels 6764581), sous licence Pexels. Extrait 4–11 s, recadrage fixe, sans son, vitesse conservée ; bras et jambes visibles, marche vers la gauche. Distance inconnue, laissée vide. La personne n’est pas présentée comme patient. Le CSV identifie le mode tutoriel. Source et licence : docs/gait-method.html.
+
+### GaitScan : parcours guidé en cinq étapes
+
+Choisir la vidéo → choisir le passage → analyser et vérifier les événements → distance facultative et passages A/B → résultats / CSV. Le tutoriel utilise le même parcours et ne démarre plus automatiquement l’inférence. Son début et sa fin sont modifiables avant analyse. Les retours conservent les corrections ; une modification du segment ou de la vue nécessite une nouvelle inférence, tandis que distance et événements se recalculent sur les coordonnées existantes. Test navigateur : `node tests/gait-flow-ui.mjs` (depuis le dossier parent dans cet environnement).
