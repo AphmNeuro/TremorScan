@@ -1,0 +1,1 @@
+const pending=[];self.onmessage=e=>pending.push(e);import('./gait-worker.js').then(()=>{for(const event of pending)self.onmessage(event);}).catch(e=>self.postMessage({type:'error',message:e.message}));
