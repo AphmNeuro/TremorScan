@@ -24,8 +24,11 @@ export async function addNav(path){
    await writeFile(path.replace(/index\.html$/,'src/face-app.js'),app);
    html=html.replace(/src="\.\/src\/app\.js[^\"]*"/,'src="./src/face-app.js?v=2"');
  }
- if(html.includes('aria-label="Type de mesure"')){await writeFile(path,html);return;}
- const nav=`<nav aria-label="Type de mesure" style="display:flex;gap:24px;flex-wrap:wrap;margin:20px 0"><a href="${base}"${face?'':' aria-current="page"'}>Main</a><a href="${base}visage/"${face?' aria-current="page"':''}>Visage</a><a href="${base}posture.html">Posture</a></nav>`;
+ if(html.includes('aria-label="Type de mesure"')){
+  html=html.replace(/(<nav[^>]*aria-label="Type de mesure"[^>]*>)([\s\S]*?)(<\/nav>)/,(_,open,links,close)=>open+links+(links.includes('gait.html')?'':`<a href="${base}gait.html">GaitScan</a>`)+close);
+  await writeFile(path,html);return;
+ }
+ const nav=`<nav aria-label="Type de mesure" style="display:flex;gap:24px;flex-wrap:wrap;margin:20px 0"><a href="${base}"${face?'':' aria-current="page"'}>Main</a><a href="${base}visage/"${face?' aria-current="page"':''}>Visage</a><a href="${base}posture.html">Posture</a><a href="${base}gait.html">GaitScan</a></nav>`;
  // External stylesheet required by the existing CSP; no inline styles.
  html=html.replace(/(<main[^>]*>)/,'$1'+nav.replace(' style="display:flex;gap:24px;flex-wrap:wrap;margin:20px 0"',' class="mode-navigation"'));
  html=html.replace('</head>','<link rel="stylesheet" href="'+base+'navigation.css?v=1"></head>');
