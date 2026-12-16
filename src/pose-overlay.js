@@ -1,0 +1,6 @@
+import {validPoint} from './gait-math.js?v=dynamic1';
+const drawingIds=Array.from({length:33},(_,id)=>id);
+const links=[[0,1],[1,2],[2,3],[3,7],[0,4],[4,5],[5,6],[6,8],[9,10],[15,17],[15,19],[15,21],[17,19],[16,18],[16,20],[16,22],[18,20],[27,31],[28,32],[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[28,30],[30,32]];
+function geometry(video){const w=video.clientWidth||640,h=video.clientHeight||360,scale=Math.min(w/(video.videoWidth||640),h/(video.videoHeight||360));return {w,h,sx:scale*(video.videoWidth||640),sy:scale*(video.videoHeight||360),ox:(w-scale*(video.videoWidth||640))/2,oy:(h-scale*(video.videoHeight||360))/2};}
+export function drawPose(video,overlay,points=[]){const {w,h,sx,sy,ox,oy}=geometry(video),dpr=Math.min(devicePixelRatio||1,2);overlay.width=w*dpr;overlay.height=h*dpr;const c=overlay.getContext('2d');c.scale(dpr,dpr);c.lineWidth=2;c.strokeStyle='#39d6ac';c.fillStyle='#39d6ac';for(const [a,b]of links){if(!validPoint(points[a])||!validPoint(points[b]))continue;c.beginPath();c.moveTo(ox+points[a].x*sx,oy+points[a].y*sy);c.lineTo(ox+points[b].x*sx,oy+points[b].y*sy);c.stroke();}for(const id of drawingIds){const p=points[id];if(!validPoint(p))continue;c.beginPath();c.arc(ox+p.x*sx,oy+p.y*sy,3,0,Math.PI*2);c.fill();}}
+

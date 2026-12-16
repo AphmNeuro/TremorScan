@@ -8,17 +8,17 @@ export function quantile(a,q){if(!a.length)return null;const b=[...a].sort((x,y)
 export function stats(a,minCV=PARAMS.minCyclesCV){a=a.filter(finite);const n=a.length,m=mean(a),sd=n>1?Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(n-1)):null;return {n,mean:m,sd,cv:n>=minCV&&m>1e-8?100*sd/m:null};}
 export function asymmetry(d,g){return finite(d)&&finite(g)&&d>=0&&g>=0&&(d+g)/2>1e-6?100*Math.abs(d-g)/((d+g)/2):null;}
 export function validPoint(p){return Boolean(p&&finite(p.x)&&finite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1&&(p.visibility??0)>=PARAMS.visibility&&(p.presence??1)>=PARAMS.presence);}
-export function prepare(frames,width,height){
+export function prepare(frames,width,height,ids=IDS,smoothingSeconds=PARAMS.smoothingSeconds){
  const sorted=frames.filter(f=>finite(f.t)).slice().sort((a,b)=>a.t-b.t).filter((f,i,a)=>!i||f.t>a[i-1].t);
  if(sorted.length<3)return {frames:[],hz:null,raw:sorted};
  const steps=sorted.slice(1).map((f,i)=>f.t-sorted[i].t),dt=Math.max(1/60,quantile(steps,.5)),out=[];let j=0;
  for(let t=sorted[0].t;t<=sorted.at(-1).t+1e-6;t+=dt){while(j+1<sorted.length-1&&sorted[j+1].t<t)j++;const a=sorted[j],b=sorted[j+1],fraction=(t-a.t)/(b.t-a.t),p=[];
-  for(const id of IDS){const x=a.p?.[id],y=b.p?.[id];if(!validPoint(x)||!validPoint(y)||b.t-a.t>PARAMS.maxGap){p[id]=null;continue;}p[id]={x:(x.x+(y.x-x.x)*fraction)*width,y:(x.y+(y.y-x.y)*fraction)*height};}
+  for(const id of ids){const x=a.p?.[id],y=b.p?.[id];if(!validPoint(x)||!validPoint(y)||b.t-a.t>PARAMS.maxGap){p[id]=null;continue;}p[id]={x:(x.x+(y.x-x.x)*fraction)*width,y:(x.y+(y.y-x.y)*fraction)*height};}
   out.push({t,p});
  }
  // Centered 100-ms moving mean, confined to each continuous valid run.
- const radius=Math.floor(PARAMS.smoothingSeconds/(2*dt));
- const smoothed=out.map((f,i)=>{const p=[];for(const id of IDS){if(!f.p[id]){p[id]=null;continue;}const neighbors=[f.p[id]];for(const direction of [-1,1])for(let n=1;n<=radius;n++){const q=out[i+direction*n]?.p[id];if(!q)break;neighbors.push(q);}p[id]={x:mean(neighbors.map(q=>q.x)),y:mean(neighbors.map(q=>q.y))};}return {t:f.t,p};});
+ const radius=Math.floor(smoothingSeconds/(2*dt));
+ const smoothed=out.map((f,i)=>{const p=[];for(const id of ids){if(!f.p[id]){p[id]=null;continue;}const neighbors=[f.p[id]];for(const direction of [-1,1])for(let n=1;n<=radius;n++){const q=out[i+direction*n]?.p[id];if(!q)break;neighbors.push(q);}p[id]={x:mean(neighbors.map(q=>q.x)),y:mean(neighbors.map(q=>q.y))};}return {t:f.t,p};});
  return {frames:smoothed,hz:1/dt,raw:sorted,medianStep:dt};
 }
 const midpoint=(a,b)=>a&&b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2}:null;
