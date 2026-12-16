@@ -1,6 +1,6 @@
-import {GaitSession} from './gait-session.js';
+import {GaitSession} from './gait-session.js?v=5';
 import {analyzeGait,autoEvents,prepare,validPoint,PARAMS,IDS} from './gait-math.js';
-import {gaitCSV} from './gait-export.js';
+import {gaitCSV} from './gait-export.js?v=5';
 const $=id=>document.getElementById(id),video=$('gait-video'),overlay=$('gait-overlay'),chart=$('gait-chart');
 let data=null,result=null,events=[],busy=false,trial=null,callback=null,eventSignature=null,selectedEventId=null,reviewMode='events',passArmed=null,presentedTime=null,bodyOverflow='',previousControls=true,previousRate=1,tutorialLoad=null,flowStep=1,analysisSignature=null;
 const session=new GaitSession(video,overlay,p=>{$('gait-progress').value=p.progress;message(`Analyse locale : ${p.count} images · ${p.time.toFixed(1)} s`);drawOverlay(p.p);});
