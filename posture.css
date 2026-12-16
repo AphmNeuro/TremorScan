@@ -8,3 +8,5 @@ button,#file::file-selector-button{font:inherit;border:1px solid var(--line);bor
 .face-only .mode-choice{display:none!important}.mode-navigation a{padding:10px 22px;border:1px solid var(--line);border-radius:30px;text-decoration:none}.mode-navigation a[aria-current]{background:var(--teal);color:white}
 
 [hidden]{display:none!important}
+
+#posture-example svg{display:block;width:100%;max-width:380px;max-height:210px;background:var(--soft);border-radius:12px;margin:12px 0}#confirmed{width:auto}#posture-step-status{font-weight:700}#posture-editor .actions{margin:12px 0}

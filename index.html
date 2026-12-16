@@ -14,7 +14,7 @@
     />
     <title>TremorScan — Analyse vidéo</title>
     <link rel="stylesheet" href="./style.css" />
-    <script type="module" src="./src/app.js?v=20261116-8"></script>
+    <script type="module" src="./src/app.js?v=20261216-1"></script>
   </head>
   <body>
     <a class="skip" href="#main">Aller au contenu</a>
@@ -35,7 +35,9 @@
           <span aria-hidden="true">◉</span> Votre vidéo reste sur cet appareil.
         </p>
       </section>
-      <section class="panel import-panel" aria-labelledby="start-title">
+      <nav class="guided-steps" aria-label="Étapes de l’analyse"><p id="hand-step-status" role="status">Étape 1 sur 4 · Étalon</p></nav>
+<section id="hand-calibration" class="panel"><h2>Avez-vous une gommette étalon ?</h2><p>La fréquence se mesure avec ou sans gommette. L’amplitude en centimètres nécessite une gommette bleue ronde, collée sur la main et visible face à l’objectif.</p><label>Étalon<select id="marker-choice"><option value="none">Sans gommette · fréquence seulement</option><option value="blue">Avec une gommette bleue</option></select></label><label id="marker-size-label" hidden>Diamètre réel de la gommette (cm)<input id="marker-size" type="number" min="0.1" max="10" step="0.1" value="1"></label><p id="marker-error" role="alert"></p><button id="calibration-next" class="primary">Suivant · Vidéo</button></section>
+<section id="hand-import" hidden class="panel import-panel" aria-labelledby="start-title">
         <div>
           <p class="eyebrow">01 / VOTRE VIDÉO</p>
           <h2 id="start-title">Commençons par une main.</h2>
@@ -61,12 +63,12 @@
           /><small>MP4, MOV ou WebM · selon les codecs du navigateur</small>
         </div>
       </section>
-      <ol class="instructions">
+      <ol id="hand-instructions" class="instructions" hidden>
         <li><span aria-hidden="true">1</span><div><strong>Posez le téléphone</strong><p>Support fixe, sans zoom ni déplacement.</p></div></li>
         <li><span aria-hidden="true">2</span><div><strong>Éclairez la main</strong><p>Fond uni, doigts et poignet visibles.</p></div></li>
-        <li><span aria-hidden="true">3</span><div><strong>Ajoutez la gommette bleue</strong><p>Ronde, 1 cm de diamètre par défaut, collée sur la main, bien visible et face à l'objectif.</p></div></li>
+        <li><span aria-hidden="true">3</span><div><strong>Ajoutez la gommette bleue</strong><p>Si vous avez choisi un étalon : ronde, du diamètre renseigné, collée sur la main et face à l’objectif.</p></div></li>
       </ol>
-      <div id="message" role="status" aria-live="polite"></div>
+      <div class="actions"><button id="hand-back" hidden>Retour</button></div><div id="message" role="status" aria-live="polite"></div>
       <section id="workspace" class="panel" hidden>
         <div class="section-head">
           <div>
@@ -88,7 +90,7 @@
             ><canvas id="overlay" aria-hidden="true"></canvas>
           </div>
           <div class="analysis-controls">
-            <button id="analyze" class="primary">Analyser la vidéo</button
+            <p id="hand-calibration-summary" class="fine"></p><button id="analyze" class="primary">Analyser la vidéo</button
             ><button id="cancel" class="secondary" hidden>Annuler</button>
             <p>
               Les mains et leurs 21 points anatomiques sont suivis
@@ -159,7 +161,7 @@
           de ce résultat. Un mouvement de caméra peut imiter un tremblement de
           la main.
         </p>
-        <div id="result-cards"></div>
+        <div class="actions"><button id="hand-revise">Revoir la vidéo / recalculer</button><button id="hand-new">Nouvel essai</button></div><div id="result-cards"></div>
         <p id="analysis-time" class="fine"></p><details><summary>Qualité de l'enregistrement</summary><p id="sampling" class="fine"></p></details>
         <p class="fine">
           Les points superposés à la vidéo correspondent à l'image analysée la
