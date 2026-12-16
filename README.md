@@ -143,3 +143,7 @@ Choisir la vidéo → choisir le passage → analyser et vérifier les événeme
 ### Recadrage de marche avec Pose Full
 
 Recadrage automatique autour du corps, récupération par fenêtres chevauchantes et audit périodique de l’image entière. Les coordonnées sont restaurées dans la vidéo originale. Squelette : affichage des 33 repères disponibles, sans modification des repères de calcul de marche. Parcours usuel : 5 m mesurés, caméra fixe de profil. Tests : `tests/gait-crop.test.mjs` (transformations et provenance), `tests/gait-crop-ui.mjs` (vidéo réelle, récupération du suivi initial et export). Le recadrage n’est pas une calibration métrique et les membres masqués restent une limite.
+
+### Moyennes globales et lecture des résultats
+
+La cadence et la longueur moyenne estimée ne requièrent plus une alternance droite/gauche parfaite. Elles utilisent les contacts repérés, ou les décollements si moins de deux contacts sont disponibles, avec regroupement des événements quasi simultanés (120 ms). Aucun pas manquant n’est ajouté. Le nombre et le type des événements sont indiqués à l’écran et dans le CSV ; les mesures de phase gardent leurs critères. Les résultats incluent des définitions accessibles. Tests ciblés : `tests/gait.test.mjs` et `tests/gait-counts-ui.mjs`.
