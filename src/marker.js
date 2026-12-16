@@ -19,8 +19,10 @@ export function blueMarkers({data,width,height}) {
  return blobs;
 }
 export function amplitudeCm(frames, representative, frequencies, width,height){
- const markers=frames.filter(f=>f.marker).map(f=>f.marker.diameter);
- if(markers.length<32||markers.length/frames.length<0.6||!representative?.result)return null;
+ const grid=representative?.result?.grid;if(!grid?.times?.length)return null;
+ const relevant=frames.filter(f=>f.time>=grid.times[0]&&f.time<=grid.times.at(-1));
+ const markers=relevant.filter(f=>f.marker).map(f=>f.marker.diameter);
+ if(markers.length<32||markers.length/Math.max(1,relevant.length)<0.6||!representative?.result)return null;
  markers.sort((a,b)=>a-b);const d=markers[Math.floor(markers.length/2)];
  if((markers[Math.floor(markers.length*.9)]-markers[Math.floor(markers.length*.1)])/d>.15)return null;
  const {times,values}=representative.result.grid,n=times.length,mid=times.reduce((a,b)=>a+b,0)/n;

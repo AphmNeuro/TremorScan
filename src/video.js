@@ -94,7 +94,7 @@ export class VideoSession {
     this.skipped = 0;
     this.missedCallbacks = 0;
     this.end = Math.min(v.duration, 30);
-    this.worker = new Worker(new URL("./worker-bootstrap.js", import.meta.url));
+    this.worker = new Worker(new URL("./worker-bootstrap.js?v=audit1", import.meta.url));
     const ready = new Promise((resolve, reject) => {
       this.abort = () => {
         clearTimeout(timeout);
@@ -357,7 +357,7 @@ export class VideoSession {
     const source = this.cached;
     this.cancelled = false;
     const started = performance.now();
-    this.worker = new Worker(new URL("./worker-bootstrap.js", import.meta.url));
+    this.worker = new Worker(new URL("./worker-bootstrap.js?v=audit1", import.meta.url));
     this.onProgress({ phase: "spectrum", progress: 1, reused: true });
     return new Promise((resolve, reject) => {
       const cleanup = () => {

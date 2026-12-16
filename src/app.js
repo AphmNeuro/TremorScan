@@ -1,13 +1,20 @@
-import { VideoSession } from "./video.js?v=8";
+import {calibrateResults} from './calibration.js?v=1';
+import { VideoSession } from "./video.js?v=9";
 import { overlay, plot } from "./charts.js?v=8";
-import { download, resultCSV, timeCSV } from "./export.js";
+import { download, resultCSV, timeCSV } from "./export.js?v=audit1";
 import { quantile, detrend } from "./spectrum.js";
 const $ = (id) => document.getElementById(id);
 let data = null,
   loading = false,
   disposers = [];
 const video = $("video");
-let lastPaint = 0;
+let lastPaint = 0, handStep=1, calibration={enabled:false,diameterCm:null}, baseData=null;
+function handShow(step){handStep=step;$('hand-calibration').hidden=step!==1;$('hand-import').hidden=step!==2;$('hand-instructions').hidden=step!==2;$('workspace').hidden=step!==3;$('results').hidden=step!==4;$('hand-back').hidden=step===1;$('hand-step-status').textContent=`Étape ${step} sur 4 · ${['Étalon','Vidéo','Analyse','Résultats'][step-1]}`;$('hand-step-status').scrollIntoView({block:'start'});}
+$('marker-choice').onchange=()=>{$('marker-size-label').hidden=$('marker-choice').value!=='blue';};
+$('calibration-next').onclick=()=>{const enabled=$('marker-choice').value==='blue',diameter=Number($('marker-size').value);if(enabled&&!(diameter>=.1&&diameter<=10)){ $('marker-error').textContent='Renseignez un diamètre entre 0,1 et 10 cm.';return;}$('marker-error').textContent='';calibration={enabled,diameterCm:enabled?diameter:null};$('hand-calibration-summary').textContent=enabled?`Gommette bleue : diamètre ${diameter} cm. Amplitude projetée, crête à crête.`:'Sans étalon : fréquence seulement, amplitude en cm non mesurée.';handShow(baseData?3:2);};
+$('hand-back').onclick=()=>{if(!loading)handShow(handStep===4?3:handStep===3?2:1);};
+$('hand-revise').onclick=()=>handShow(3);
+$('hand-new').onclick=()=>{session.dispose();baseData=null;resetResults();handShow(1);};
 function message(text, error = false) {
   $("message").textContent = text;
   $("message").className = text ? (error ? "error" : "success") : "";
@@ -15,6 +22,7 @@ function message(text, error = false) {
 function locked(on) {
   loading = on;
   for (const id of [
+    "calibration-next", "marker-choice", "marker-size", "hand-back", "hand-new", "hand-revise",
     "capture",
     "import",
     "analyze",
@@ -52,12 +60,12 @@ function resetResults() {
 }
 async function load(file) {
   if (!file || loading) return;
-  resetResults();
+  resetResults();baseData=null;
   message("Ouverture de la vidéo…");
   locked(true);
   try {
     const m = await session.load(file);
-    $("workspace").hidden = false;
+    baseData=null;handShow(3);
     $("file-info").textContent =
       `${file.name || "Vidéo"} · ${m.width} × ${m.height} · ${m.duration.toFixed(1)} s`;
     $("progress").value = 0;
@@ -88,7 +96,7 @@ $("clear").onclick = () => {
   session.dispose();
   resetResults();
   $("workspace").hidden = true;
-  message("Vidéo et données de la session effacées.");
+  baseData=null;handShow(2);message("Vidéo et données de la session effacées.");
 };
 $("cancel").onclick = () => session.cancel();
 $("analyze").onclick = async () => {
@@ -107,8 +115,9 @@ $("analyze").onclick = async () => {
   $("progress-label").textContent = "Préparation de MediaPipe…";
   $("progress").value = 0;
   try {
-    data = await session.analyze([low, high]);
-    render();
+    baseData = await session.analyze([low, high]);
+    data=calibrateResults(baseData,calibration);
+    render();handShow(4);
     $("results").scrollIntoView({ block: "start" });
     message(
       data.results.some((r) => r.frequencies?.length)
@@ -159,15 +168,15 @@ function render() {
     title.append(values);
     const amplitudeBox = node('section', undefined, 'amplitude-result');
     amplitudeBox.append(node('p', 'AMPLITUDE DU MOUVEMENT', 'eyebrow'));
-    if(r.amplitudes?.length){
+    if(!calibration.enabled){amplitudeBox.append(node('strong','Non mesurée'),node('p','Essai sans étalon : fréquence seulement.','fine'));}else if(r.amplitudes?.length){
       for(const a of r.amplitudes){
         const v=node('div',a.peakToPeak.toFixed(2),'frequency');v.append(node('small',' cm'));
         amplitudeBox.append(v,node('p',`Crête à crête · ${a.frequency.toFixed(1)} Hz`,'fine'));
       }
     }else{
-      amplitudeBox.append(node('strong','Non mesurable sur cette vidéo'),node('p','Gommette bleue ronde de 1 cm non reconnue de façon suffisamment stable. Gardez-la visible, face à l\u2019objectif.','fine'));
+      amplitudeBox.append(node('strong','Non mesurable sur cette vidéo'),node('p',frequencies.length?'Gommette non reconnue de façon suffisamment stable. Gardez-la visible, face à l’objectif.':'Une fréquence suffisamment étayée est nécessaire pour estimer son amplitude.','fine'));
     }
-    amplitudeBox.append(node('p','Échelle : gommette de 1 cm de diamètre. Estimation projetée du signal représentatif ; téléphone fixe et main dans le même plan que la gommette.','fine'));
+    if(calibration.enabled)amplitudeBox.append(node('p',`Échelle : gommette de ${calibration.diameterCm} cm. Estimation projetée du signal représentatif ; téléphone fixe et main dans le même plan que la gommette.`,'fine'));
     title.append(amplitudeBox);
     hero.append(title, node("span", data.meta.samplingWarning ? "Acquisition à vérifier" : r.reliability, "reliability"));
     card.append(hero, node("p", r.reason, "fine"));
@@ -176,7 +185,7 @@ function render() {
     if (a) {
       const metrics = node("dl", undefined, "metrics");
       for (const [label, value] of [
-        ["Vidéo exploitable", `${a.grid.duration.toFixed(1)} s`],
+        ["Vidéo exploitable", `${(a.grid.usableDuration??a.grid.duration).toFixed(1)} s · ${a.grid.segmentCount??1} portion(s)`],
         ["Suivi de la main", `${Math.round(r.tracking * 100)} %`],
         ["Points utilisés", `${r.points} / 21`],
         ["Bande analysée", `${a.band[0].toFixed(1)}–${a.band[1].toFixed(1)} Hz`],
@@ -190,7 +199,7 @@ function render() {
       motion.append(node("summary", "Voir le mouvement au cours du temps"));
       const motionBox = node("div", undefined, "chart");
       mc.setAttribute("role", "img"); mc.setAttribute("aria-label", "Déplacement au cours du temps");
-      motionBox.append(mc, node("p", "Déplacement du point représentatif, en pixels."));
+      motionBox.append(mc, node("p", "Déplacement du point représentatif sur la portion continue affichée, en pixels. Le spectre peut regrouper plusieurs portions séparées."));
       motion.append(motionBox); card.append(motion);
       container.append(card);
       const ids = a.spec.freq.map((f,i) => f >= a.band[0] && f <= a.band[1] ? i : -1).filter(i=>i>=0);
@@ -241,8 +250,11 @@ video.addEventListener("seeked", () => {
   if (video.paused) replay();
 });
 window.addEventListener("pagehide", () => {
+  baseData=null;
   session.dispose();
   resetResults();
   $("workspace").hidden = true;
   cancelAnimationFrame(replayId);
 });
+
+handShow(1);

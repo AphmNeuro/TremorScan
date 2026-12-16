@@ -1,6 +1,6 @@
 import {blueMarkers} from "./marker.js";
 import { HandLandmarker, FilesetResolver } from "../vendor/vision_bundle.mjs";
-import { analyzeTracks } from "./analysis.js";
+import { analyzeTracks } from "./analysis.js?v=audit1";
 let detector, markerCanvas, markerContext;
 self.onmessage = async ({ data }) => {
   try {

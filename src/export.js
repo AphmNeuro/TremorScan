@@ -48,7 +48,7 @@ export function resultCSV(data) {
       "band_high_hz",
       "welch_resolution_hz",
       "stable_window_fraction",
-      "frequency_1_hz", "frequency_2_hz", "possible_harmonic", "elapsed_s", "reused_tracking", "sampling_warning", "backend", "maximum_playback_rate", "retried", "first_pass_s", "first_pass_processed", "first_pass_lost",
+      "frequency_1_hz", "frequency_2_hz", "possible_harmonic", "elapsed_s", "reused_tracking", "sampling_warning", "backend", "maximum_playback_rate", "retried", "first_pass_s", "first_pass_processed", "first_pass_lost", "marker_enabled", "marker_diameter_cm", "amplitude_1_cm_peak_to_peak", "amplitude_2_cm_peak_to_peak", "amplitude_component", "representative_point", "representative_axis", "usable_segments", "usable_segments_duration_s",
     ],
     ...data.results.map((r) => {
       const a = r.representative?.result;
@@ -73,6 +73,8 @@ export function resultCSV(data) {
         data.meta?.backend, data.meta?.maximumRate, data.meta?.retried || false,
         data.meta?.firstPass?.elapsedSeconds, data.meta?.firstPass?.count,
         data.meta?.firstPass ? data.meta.firstPass.skipped + data.meta.firstPass.missedCallbacks : null,
+        data.meta?.calibration?.enabled??false,data.meta?.calibration?.diameterCm,
+        r.amplitudes?.[0]?.peakToPeak,r.amplitudes?.[1]?.peakToPeak,r.family,r.representative?.point,r.representative?.axis,a?.grid.segmentCount??1,a?.grid.usableDuration??a?.grid.duration,
       ];
     }),
   ]);

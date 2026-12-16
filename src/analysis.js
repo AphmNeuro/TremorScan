@@ -1,7 +1,7 @@
-import {amplitudeCm} from "./marker.js";
+import {amplitudeCm} from "./marker.js?v=audit1";
 import { welch, peaks, quantile, detrend, mean } from "./spectrum.js";
 import { extractSignals } from "./tracking.js";
-export function regularize(samples) {
+export function regularize(samples,minimumSeconds=6) {
   const valid = samples.filter(
     (p) => Number.isFinite(p.t) && Number.isFinite(p.v),
   );
@@ -25,7 +25,7 @@ export function regularize(samples) {
   runs.sort((a, b) => b.at(-1).t - b[0].t - (a.at(-1).t - a[0].t));
   const run = runs[0],
     duration = run.at(-1).t - run[0].t;
-  if (duration < 6) return null;
+  if (duration < minimumSeconds) return null;
   const values = [],
     times = [];
   let j = 0,
@@ -57,13 +57,25 @@ export function regularize(samples) {
   };
 }
 export function analyzeSignal(samples, band = [2, 15]) {
-  const grid = regularize(samples);
-  if (!grid) return null;
-  const high = Math.min(band[1], 0.4 * grid.fs),
-    low = band[0];
-  if (high - low < 1) return null;
-  const spec = welch(grid.values, grid.fs),
-    found = peaks(spec, low, high);
+  // Independent continuous portions: never interpolate or FFT across a long gap.
+  const valid=samples.filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.v));
+  if(valid.some((p,i)=>i&&p.t<=valid[i-1].t))return null;
+  const deltas=valid.slice(1).map((p,i)=>p.t-valid[i].t),median=quantile(deltas,.5);
+  if(!median)return null;
+  const runs=[[]];for(const p of valid){if(runs.at(-1).length&&p.t-runs.at(-1).at(-1).t>Math.min(.15,2.6*median))runs.push([]);runs.at(-1).push(p);}
+  const grids=runs.map(run=>regularize(run,4)).filter(Boolean);
+  if(!grids.length||grids.reduce((sum,g)=>sum+g.duration,0)<6)return null;
+  // Use one conservative cadence for compatible PSD bins.
+  const fs=Math.min(...grids.map(g=>g.fs));
+  const portions=runs.map(run=>{const g=regularize(run,4);if(!g)return null;const times=[],values=[];let j=0;for(let t=g.start;t<=g.times.at(-1);t+=1/fs){while(j+1<g.times.length-1&&g.times[j+1]<t)j++;const a=g.times[j],b=g.times[j+1];if(b===undefined)break;times.push(t);values.push(g.values[j]+(g.values[j+1]-g.values[j])*(t-a)/(b-a));}return {...g,fs,times,values};}).filter(g=>g&&g.values.length>=Math.round(4*fs));
+  if(!portions.length)return null;
+  const grid={...portions.slice().sort((a,b)=>b.duration-a.duration)[0],segmentCount:portions.length,usableDuration:portions.reduce((sum,g)=>sum+g.duration,0)};
+  const high=Math.min(band[1],.4*fs),low=band[0];if(high-low<1)return null;
+  const specs=portions.map(g=>({g,s:welch(g.values,fs)})).filter(p=>p.s);
+  if(!specs.length)return null;
+  const windows=specs.flatMap(({g,s})=>s.windows.map(w=>({...w,time:g.start+w.time})));
+  const spec={...specs[0].s,windows:windows.map(w=>({...w,time:w.time-grid.start})),power:specs[0].s.power.map((_,i)=>mean(windows.map(w=>w.power[i])))};
+  const found=peaks(spec,low,high);
   const peak = found[0];
   const rms = Math.sqrt(mean(detrend(grid.values).map((x) => x * x)));
   if (!peak || rms < 0.05) return null;
@@ -189,8 +201,9 @@ export function aggregate(channels) {
   const conflicting = families.some(
     (f) => f !== best && f.members.length >= 3 && Math.abs(f.f - best.f) > 0.6,
   );
+  const exploratory=best.members.length===2&&best.support===1&&!conflicting&&best.members.every(c=>c.result.stable>=.85&&c.result.grid.coverage>=.85&&c.result.peak.snr>=12);
   const ambiguous =
-    best.members.length < 3 ||
+    (best.members.length < 3&&!exploratory) ||
     best.support < 0.7 ||
     conflicting ||
     best.members.filter((c) => c.result.competing).length >
@@ -216,12 +229,12 @@ export function aggregate(channels) {
     frequency: ambiguous ? null : best.f,
     reliability: ambiguous
       ? "Incertaine"
-      : clean
+      : exploratory ? "Estimation à confirmer" : clean
         ? "Cohérente"
         : "À interpréter avec prudence",
     reason: ambiguous
       ? "Pics concurrents ou désaccord entre groupes anatomiques / composantes."
-      : "Fréquence retrouvée sur plusieurs groupes anatomiques.",
+      : exploratory ? "Fréquence concordante sur deux groupes seulement : estimation exploratoire à confirmer." : "Fréquence retrouvée sur plusieurs groupes anatomiques.",
     support: best.support,
     points,
     family: best.family,
