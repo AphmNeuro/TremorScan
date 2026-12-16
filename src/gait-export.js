@@ -8,6 +8,6 @@ export function gaitCSV(result,raw,meta){
  for(const m of result.metrics)rows.push(row('metric',m.key,m.side,'',m.value,m.unit,m.n,'','',m.reason));
  for(const e of result.events)rows.push(row('event',e.type,e.side,e.t,'','s','','','','',e.source));
  for(const [key,series]of Object.entries(result.series))for(const p of series)rows.push(row('series',key,'',p.t,p.v,key.startsWith('speed')?'pixels/s':key.startsWith('wrist')?'pixels':'deg'));
- for(const f of raw)rows.push(row('raw_landmarks','','',f.t,'','','','','',f.people===1?'':'No unique person','',JSON.stringify(f.p)));
+ for(const f of raw){rows.push(row('raw_landmarks','','',f.t,'','','','','',f.people===1?'':'No unique person','',JSON.stringify(f.p)));if(f.crop)rows.push(row('crop_window','','',f.t,'','normalized image','','','','',f.trackingSource,JSON.stringify(f.crop)));}
  return '\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n');
 }
