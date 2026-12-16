@@ -1,6 +1,6 @@
 import {GaitSession} from './gait-session.js?v=5';
-import {analyzeGait,autoEvents,prepare,validPoint,PARAMS,IDS} from './gait-math.js';
-import {gaitCSV} from './gait-export.js?v=5';
+import {analyzeGait,autoEvents,prepare,validPoint,PARAMS,IDS} from './gait-math.js?v=6';
+import {gaitCSV} from './gait-export.js?v=6';
 const $=id=>document.getElementById(id),video=$('gait-video'),overlay=$('gait-overlay'),chart=$('gait-chart');
 let data=null,result=null,events=[],busy=false,trial=null,callback=null,eventSignature=null,selectedEventId=null,reviewMode='events',passArmed=null,presentedTime=null,bodyOverflow='',previousControls=true,previousRate=1,tutorialLoad=null,flowStep=1,analysisSignature=null;
 const session=new GaitSession(video,overlay,p=>{$('gait-progress').value=p.progress;message(`Analyse locale : ${p.count} images · ${p.time.toFixed(1)} s`);drawOverlay(p.p);});
@@ -38,10 +38,39 @@ dot.onkeydown=x=>{if(x.key==='ArrowLeft'||x.key==='ArrowRight'){x.preventDefault
 $('event-add').onclick=()=>{if(!data)return;const t=video.currentTime;if(t<data.meta.start||t>data.meta.end){message('Positionnez la vidéo dans le segment analysé.',true);return;}events.push({id:crypto.randomUUID?.()||String(Math.random()),t,side:$('event-side').value,type:$('event-type').value,source:'manual'});recalculate();};
 $('event-auto').onclick=()=>{if(!data)return;if(events.some(e=>e.source==='manual')&&!confirm('Remplacer tous les événements, y compris vos corrections manuelles ?'))return;events=autoEvents(result.prepared,$('gait-view').value,Number($('gait-direction').value));recalculate();};
 function display(value,digits=2){return Number.isFinite(value)?value.toFixed(digits):'Indisponible';}
-function renderMetrics(container,metrics){const dl=node('dl',undefined,'metric-list');for(const m of metrics){const row=node('div',undefined,'metric-row');row.append(node('dt',m.label+(m.side?' · '+m.side:'')),node('dd',Number.isFinite(m.value)?`${display(m.value)} ${m.unit}`:'Indisponible'));row.append(node('p',Number.isFinite(m.value)?(m.n!==null?`${m.n} observation(s) · ${definition(m.key)}`:definition(m.key)):m.reason,'fine'));dl.append(row);}$(container).replaceChildren(dl);}
-function definition(key){if(key==='mean_step_estimated')return 'Distance A–B / contacts dans ]A, B] : estimation globale, sensible aux pas partiels aux extrémités.';if(key.startsWith('asymmetry'))return '100 × |D − G| / ((D + G) / 2).';if(key.includes('_cv'))return 'CV = 100 × écart-type / moyenne ; seuil minimal d’observations appliqué.';if(key.includes('_sd'))return 'Écart-type d’échantillon, n − 1 au dénominateur.';if(key.includes('stride'))return 'Distance entre deux contacts successifs du même pied, projetée sur le sol calibré.';if(key.includes('distance_step'))return 'Distance dans le sens du parcours entre deux contacts de pieds opposés.';if(key.includes('width'))return 'Écart transversal entre les contacts opposés dans le plan du sol calibré.';if(key.includes('stance'))return 'Contact → décollement du même pied.';if(key.includes('swing'))return 'Décollement → contact suivant du même pied.';if(key.includes('cycle'))return 'Contact → contact suivant du même pied.';if(key.includes('step_'))return 'Contact → contact du pied opposé.';if(key.includes('single'))return 'Durée où un seul pied est en appui ; événements bilatéraux nécessaires.';if(key.includes('double'))return 'Durée où les deux pieds sont en appui ; événements bilatéraux nécessaires.';if(key.includes('amplitude'))return 'Amplitude robuste entre les percentiles 95 et 5 du signal valide.';return 'Mesure descriptive sur les observations exploitables.';}
+function renderMetrics(container,metrics){const dl=node('dl',undefined,'metric-list');for(const m of metrics){const row=node('div',undefined,'metric-row');row.append(node('dt',m.label+(m.side?' · '+m.side:'')),node('dd',Number.isFinite(m.value)?`${display(m.value)} ${m.unit}`:'Indisponible'));row.append(node('p',Number.isFinite(m.value)?(definition(m.key)+(m.note?" "+m.note:"")):`${m.reason} ${definition(m.key)}`,'fine'));dl.append(row);}$(container).replaceChildren(dl);}
+function definition(key){
+ if(key==='steps')return 'Nombre de pas repérés dans le passage sélectionné.';
+ if(key==='cadence')return 'Nombre moyen de pas par minute, estimé avec les événements repérés.';
+ if(key==='mean_speed')return 'Distance parcourue entre A et B, divisée par le temps nécessaire pour la parcourir.';
+ if(key==='mean_step_estimated')return 'Distance A–B divisée par le nombre de pas repérés sur cette portion : une longueur moyenne approximative.';
+ if(key==='duration')return 'Temps compris entre le début et la fin du passage analysé.';
+ if(key.endsWith('_cv'))return 'Régularité des répétitions : un pourcentage plus élevé signifie que la durée ou la distance varie davantage d’un pas à l’autre.';
+ if(key.endsWith('_sd'))return 'Dispersion des observations autour de leur moyenne : une valeur plus élevée signifie des répétitions moins semblables.';
+ if(key.startsWith('asymmetry'))return 'Écart relatif entre les moyennes droite et gauche. Un pourcentage plus élevé indique une différence plus importante, sans préciser sa cause.';
+ if(key.startsWith('double'))return 'Temps pendant lequel les deux pieds touchent le sol en même temps.'+(key.includes('_pct_')?' Exprimé en pourcentage du cycle de marche.':'');
+ if(key.startsWith('single'))return 'Temps pendant lequel un seul pied touche le sol, l’autre étant en l’air.'+(key.includes('_pct_')?' Exprimé en pourcentage du cycle de marche.':'');
+ if(key.startsWith('stance'))return 'Temps d’appui : durée pendant laquelle ce pied reste au sol, du contact jusqu’au décollement.'+(key.includes('_pct_')?' Exprimé en pourcentage du cycle de marche.':'');
+ if(key.startsWith('swing'))return 'Temps d’oscillation : durée pendant laquelle ce pied est en l’air, du décollement jusqu’au contact suivant.'+(key.includes('_pct_')?' Exprimé en pourcentage du cycle de marche.':'');
+ if(key.startsWith('cycle'))return 'Durée entre deux contacts successifs du même pied : un cycle correspond habituellement à deux pas.';
+ if(key.startsWith('step_'))return 'Temps entre le contact d’un pied et le contact suivant de l’autre pied.';
+ if(key.includes('distance_stride'))return 'Distance entre deux contacts successifs du même pied, soit habituellement deux pas.';
+ if(key.includes('distance_width'))return 'Écart latéral entre les pieds lors de leurs contacts au sol.';
+ if(key.includes('distance_step'))return 'Distance entre le contact d’un pied et le contact suivant de l’autre pied.';
+ if(key.includes('amplitude'))return 'Étendue du mouvement entre les positions habituelles les plus basses et les plus hautes, en limitant l’influence des valeurs extrêmes.';
+ if(key.includes('frequency'))return 'Nombre de répétitions du mouvement par seconde.';
+ if(key.startsWith('arm_'))return 'Angle du bras par rapport au tronc, vu de profil dans la vidéo.';
+ if(key.startsWith('hip_'))return 'Angle projeté de flexion de la hanche : position de la cuisse par rapport au tronc.';
+ if(key.startsWith('knee_'))return 'Angle projeté de flexion du genou : à quel point le genou se plie.';
+ if(key.startsWith('ankle_'))return 'Angle projeté entre la jambe et le pied dans la vidéo.';
+ if(key==='trunk')return 'Inclinaison du tronc par rapport à la verticale de l’image.';
+ if(key.startsWith('wrist_'))return 'Position du poignet par rapport à l’épaule, exprimée en pixels de la vidéo.';
+ if(key.startsWith('speed'))return 'Vitesse du repère dans l’image, exprimée en pixels par seconde ; ce n’est pas la vitesse de marche en mètres par seconde.';
+ return 'Mesure descriptive sur les observations exploitables.';
+}
+
 function renderResults(){
- $('gait-results').hidden=flowStep!==5;$('gait-primary').hidden=flowStep!==5;$('gait-intervals').hidden=flowStep!==5;const primary=$('gait-primary');primary.replaceChildren();for(const key of ['steps','cadence','mean_speed','mean_step_estimated','duration']){const m=result.metrics.find(x=>x.key===key),card=node('article');card.append(node('span',m.label),node('strong',`${display(m.value,key==='steps'?0:2)}${m.value!==null?' '+m.unit:''}`));if(m.value===null)card.append(node('p',m.reason,'fine'));primary.append(card);}
+ $('gait-results').hidden=flowStep!==5;$('gait-primary').hidden=flowStep!==5;$('gait-intervals').hidden=flowStep!==5;const primary=$('gait-primary');primary.replaceChildren();for(const key of ['steps','cadence','mean_speed','mean_step_estimated','duration']){const m=result.metrics.find(x=>x.key===key),card=node('article');card.append(node('span',m.label),node('strong',`${display(m.value,key==='steps'?0:2)}${m.value!==null?' '+m.unit:''}`));if(m.value!==null){card.append(node('p',definition(m.key),'fine'));if(m.method)card.append(node('small',`${m.n??m.value} ${m.method==='off'?'décollements':'contacts'} utilisés · vérifiez le comptage.`,'fine'));}if(m.value===null)card.append(node('p',m.reason,'fine'));primary.append(card);}
  $('gait-intervals').textContent=`Pose : ${data.meta.start.toFixed(2)}–${data.meta.end.toFixed(2)} s. ${validatePasses()?`Vitesse : ${num('pass-a').toFixed(2)}–${num('pass-b').toFixed(2)} s.`:'Vitesse : passages A/B non renseignés.'} État : ${$('gait-state').value}.`;
  const arm=m=>/^(arm_|wrist_|hip_|knee_|ankle_|trunk|asymmetry_arm)/.test(m.key);renderMetrics('metrics-walk',result.metrics.filter(m=>!arm(m)));renderMetrics('metrics-arms',result.metrics.filter(arm));
  const quality=$('gait-quality');quality.replaceChildren(node('p',`${data.frames.length} images traitées · cadence médiane exploitable ${display(result.prepared.hz,1)} images/s · ${data.frames.filter(f=>f.people>1).length} images avec plusieurs personnes exclues · ${data.meta.skipped} callbacks ignorés pendant un calcul.`));

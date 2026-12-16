@@ -1,5 +1,5 @@
 // GaitScan V1: descriptive 2-D kinematics. No diagnostic classifier.
-export const PARAMS=Object.freeze({version:'gait-1.0',visibility:.6,presence:.6,maxGap:.12,smoothingSeconds:.10,minAutoHz:12,minCyclesCV:5,minStepsCV:10,minArmCycles:3});
+export const PARAMS=Object.freeze({version:'gait-1.1-counts',globalEventMergeSeconds:.12,visibility:.6,presence:.6,maxGap:.12,smoothingSeconds:.10,minAutoHz:12,minCyclesCV:5,minStepsCV:10,minArmCycles:3});
 export const IDS=[11,12,13,14,15,16,23,24,25,26,27,28,29,30,31,32];
 export const SIDES={G:{shoulder:11,elbow:13,wrist:15,hip:23,knee:25,ankle:27,heel:29,toe:31},D:{shoulder:12,elbow:14,wrist:16,hip:24,knee:26,ankle:28,heel:30,toe:32}};
 export const finite=Number.isFinite;
@@ -58,6 +58,13 @@ export function cleanEvents(events,start,end){return events.filter(e=>['D','G'].
 export function cyclesFrom(events,side){const contacts=events.filter(e=>e.side===side&&e.type==='contact'),out=[];for(let i=0;i<contacts.length-1;i++){const a=contacts[i].t,b=contacts[i+1].t,inside=events.filter(e=>e.side===side&&e.type==='off'&&e.t>a&&e.t<b);if(b-a>=.3&&b-a<=5&&inside.length===1)out.push({start:a,off:inside[0].t,end:b,stance:inside[0].t-a,swing:b-inside[0].t,cycle:b-a});}return out;}
 function supportIn(cycle,left,right){const knots=[cycle.start,cycle.end,...left.flatMap(c=>[c.start,c.off,c.end]),...right.flatMap(c=>[c.start,c.off,c.end])].filter(t=>t>=cycle.start&&t<=cycle.end).sort((a,b)=>a-b);let single=0,double=0,covered=0;for(let i=1;i<knots.length;i++){const t=(knots[i-1]+knots[i])/2,dt=knots[i]-knots[i-1],l=left.find(c=>t>=c.start&&t<c.end),r=right.find(c=>t>=c.start&&t<c.end);if(!l||!r)continue;covered+=dt;const n=Number(t<l.off)+Number(t<r.off);if(n===1)single+=dt;if(n===2)double+=dt;}return covered>=cycle.cycle-1e-6?{single,double}:null;}
 export function speedFromDistance(distance,first,last){return finite(distance)&&distance>0&&finite(first)&&finite(last)&&last>first?distance/(last-first):null;}
+// Global means do not require correct left/right labels or complete stance cycles.
+// Merge only virtually simultaneous detections; never invent missing steps.
+export function countingEvents(events,start,end,minCount=2){
+ const unique=type=>{const out=[];for(const e of events.filter(e=>e.type===type&&finite(e.t)&&e.t>=start&&e.t<=end).slice().sort((a,b)=>a.t-b.t))if(!out.length||e.t-out.at(-1).t>=PARAMS.globalEventMergeSeconds)out.push(e);return out;};
+ const contacts=unique('contact'),offs=unique('off');
+ return contacts.length>=minCount?{events:contacts,type:'contact'}:offs.length>=minCount?{events:offs,type:'off'}:{events:contacts,type:'contact'};
+}
 export function homography(points,length,width){
  if(points.length!==4||!points.every(p=>finite(p.x)&&finite(p.y))||!(length>0&&width>0))throw Error('Quatre points et deux dimensions positives sont requis.');
  const crosses=points.map((a,i)=>{const b=points[(i+1)%4],c=points[(i+2)%4];return (b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x);});if(crosses.some(x=>Math.abs(x)<1e-6)||!crosses.every(x=>Math.sign(x)===Math.sign(crosses[0])))throw Error('Repères au sol croisés, trop alignés ou trop proches. Reprenez un rectangle bien visible.');
@@ -74,19 +81,24 @@ export function analyzeGait(frames,meta,events,options={}){
  if(options.view&&options.view!=='profile')for(const [key,rows]of Object.entries(series))if(/^(arm_|wrist_|hip_|knee_|ankle_)/.test(key))for(const row of rows)row.v=null;
  const add=(key,label,value,unit='',n=null,reason='',side='')=>{metrics.push({key,label,value:finite(value)?value:null,unit,n,reason:finite(value)?'':reason,side});};
  const stat=(key,label,values,unit,reason,side='',minCV=PARAMS.minCyclesCV)=>{const s=stats(values,minCV);add(key,label,s.mean,unit,s.n,reason,side);add(key+'_sd',label+' · dispersion (écart-type)',s.sd,unit,s.n,'Au moins deux observations requises.',side);add(key+'_cv',label+' · variabilité (CV)',s.cv,'%',s.n,`Au moins ${minCV} observations et une moyenne positive sont requises.`,side);return s;};
- add('duration','Durée du segment',end-start,'s');add('steps','Contacts / pas repérés',contacts.length,'pas');
+ const counted=countingEvents(ordered,start,end),countLabel=counted.type==='contact'?'contacts':'décollements';
+ add('duration','Durée du segment',end-start,'s');add('steps','Pas repérés',counted.events.length,'pas');
+ Object.assign(metrics.at(-1),{method:counted.type,note:`Comptage des ${countLabel}, sans imposer l’alternance droite/gauche. Les détections espacées de moins de 0,12 s sont regroupées ; aucun pas manquant n’est ajouté.`});
  const stepIntervals={G:[],D:[]};for(let i=1;i<contacts.length;i++){const a=contacts[i-1],b=contacts[i],d=b.t-a.t;if(a.side!==b.side&&d>=.15&&d<=3)stepIntervals[b.side].push(d);}
- const allSteps=[...stepIntervals.G,...stepIntervals.D];add('cadence','Cadence',allSteps.length&&contacts.length>1&&allSteps.length===contacts.length-1?60*(contacts.length-1)/(contacts.at(-1).t-contacts[0].t):null,'pas/min',allSteps.length,'Contacts alternés cohérents requis ; vérifiez la frise.');
+ const countedSpan=counted.events.at(-1)?.t-counted.events[0]?.t;
+ add('cadence','Cadence moyenne estimée',counted.events.length>=2&&countedSpan>0?60*(counted.events.length-1)/countedSpan:null,'pas/min',counted.events.length,'Au moins deux contacts ou deux décollements distincts sont requis.');
+ Object.assign(metrics.at(-1),{method:counted.type,note:`60 × (N − 1) / durée du premier au dernier événement : ${counted.events.length} ${countLabel}. Des pas non repérés peuvent sous-estimer cette cadence ; vérifiez la frise.`});
  const averages={};for(const side of ['G','D']){averages[side]={};averages[side].step=stat('step_'+side,'Durée du pas',stepIntervals[side],'s','Deux contacts alternés requis.',side,PARAMS.minStepsCV).mean;
   const c=cycles[side];for(const [key,label]of [['cycle','Durée du cycle'],['stance','Temps d’appui'],['swing','Temps d’oscillation']]){averages[side][key]=stat(key+'_'+side,label,c.map(x=>x[key]),'s','Deux contacts du même côté et un seul décollement intermédiaire requis.',side).mean;if(key!=='cycle')stat(key+'_pct_'+side,label+' (% du cycle)',c.map(x=>100*x[key]/x.cycle),'%','Cycle complet contact–décollement–contact requis.',side);}
   for(const [key,label]of [['single','Simple appui'],['double','Double appui']]){const supports=c.map(x=>({cycle:x,...(supportIn(x,cycles.G,cycles.D)||{})})).filter(x=>finite(x[key]));stat(key+'_'+side,label,supports.map(x=>x[key]),'s','Événements cohérents des deux côtés sur tout le cycle requis.',side);stat(key+'_pct_'+side,label+' (% du cycle)',supports.map(x=>100*x[key]/x.cycle.cycle),'%','Cycle bilatéral complet requis.',side);}
  }
  add('mean_speed','Vitesse moyenne sur distance mesurée',speedFromDistance(options.distance,options.firstPass,options.lastPass),'m/s',1,'Distance réelle et deux instants de passage distincts requis.');
- const a=options.firstPass,b=options.lastPass,passContacts=contacts.filter(e=>e.t>a&&e.t<=b);
+ const a=options.firstPass,b=options.lastPass;
  const passCovered=finite(a)&&finite(b)&&a>=start&&b<=end&&b>a;
- const alternating=passContacts.every((e,i)=>!i||e.side!==passContacts[i-1].side);
- const estimate=passCovered&&alternating&&passContacts.length>=2&&finite(options.distance)&&options.distance>0?options.distance/passContacts.length:null;
- add('mean_step_estimated','Longueur moyenne du pas estimée (A–B)',estimate,'m/pas',passContacts.length,'Distance positive, passages A/B dans le segment analysé et au moins deux contacts alternés requis. Estimation globale, sensible aux pas partiels aux extrémités.');
+ const passCount=countingEvents(ordered.filter(e=>e.t>a),a,b,2),n=passCount.events.length;
+ const estimate=passCovered&&n>=1&&finite(options.distance)&&options.distance>0?options.distance/n:null;
+ add('mean_step_estimated','Longueur moyenne du pas estimée (A–B)',estimate,'m/pas',n,'Distance positive, passages A/B dans le segment et au moins un contact ou deux décollements requis.');
+ Object.assign(metrics.at(-1),{method:passCount.type,note:`Distance A–B / ${n} ${passCount.type==='contact'?'contacts':'décollements'} dans ]A, B], sans exigence d’alternance droite/gauche. Approximation sensible aux pas partiels et aux événements manquants ; ne fournit pas les longueurs individuelles droite/gauche.`});
  let h=null;try{if(options.calibration?.points?.length===4)h=homography(options.calibration.points,options.calibration.length,options.calibration.width);}catch(e){add('calibration','Calibration au sol',null,'',0,e.message);}
  const contactAt=e=>{let best=null;for(const f of frames)if(!best||Math.abs(f.t-e.t)<Math.abs(best.t-e.t))best=f;const p=best?.p?.[SIDES[e.side].heel];return best&&Math.abs(best.t-e.t)<=PARAMS.maxGap&&validPoint(p)&&h?project(h,p):null;};
  const distanceSets={G:{step:[],stride:[],width:[]},D:{step:[],stride:[],width:[]}};
