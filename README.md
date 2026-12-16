@@ -139,3 +139,7 @@ Le tutoriel actuel utilise assets/gait-tutorial-profile.mp4 : vidéo réelle de 
 ### GaitScan : parcours guidé en cinq étapes
 
 Choisir la vidéo → choisir le passage → analyser et vérifier les événements → distance facultative et passages A/B → résultats / CSV. Le tutoriel utilise le même parcours et ne démarre plus automatiquement l’inférence. Son début et sa fin sont modifiables avant analyse. Les retours conservent les corrections ; une modification du segment ou de la vue nécessite une nouvelle inférence, tandis que distance et événements se recalculent sur les coordonnées existantes. Test navigateur : `node tests/gait-flow-ui.mjs` (depuis le dossier parent dans cet environnement).
+
+### Recadrage de marche avec Pose Full
+
+Recadrage automatique autour du corps, récupération par fenêtres chevauchantes et audit périodique de l’image entière. Les coordonnées sont restaurées dans la vidéo originale. Squelette : affichage des 33 repères disponibles, sans modification des repères de calcul de marche. Parcours usuel : 5 m mesurés, caméra fixe de profil. Tests : `tests/gait-crop.test.mjs` (transformations et provenance), `tests/gait-crop-ui.mjs` (vidéo réelle, récupération du suivi initial et export). Le recadrage n’est pas une calibration métrique et les membres masqués restent une limite.
