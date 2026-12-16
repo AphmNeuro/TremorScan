@@ -147,3 +147,10 @@ Recadrage automatique autour du corps, récupération par fenêtres chevauchante
 ### Moyennes globales et lecture des résultats
 
 La cadence et la longueur moyenne estimée ne requièrent plus une alternance droite/gauche parfaite. Elles utilisent les contacts repérés, ou les décollements si moins de deux contacts sont disponibles, avec regroupement des événements quasi simultanés (120 ms). Aucun pas manquant n’est ajouté. Le nombre et le type des événements sont indiqués à l’écran et dans le CSV ; les mesures de phase gardent leurs critères. Les résultats incluent des définitions accessibles. Tests ciblés : `tests/gait.test.mjs` et `tests/gait-counts-ui.mjs`.
+
+
+### Posture dynamique
+
+`dynamic.html` : condition → vidéo frontale fixe → passage → vérification du squelette → résultats et CSV. Un seul essai, sans comparaison ni historique. Réutilise Pose Full, le recadrage et le décodage de GaitScan. Déplacements bassin/épaules/tête et membres, angles projetés 2D, étendue P95−P5 et RMS, fréquence seulement si périodique. Pixels et pourcentage de largeur médiane d’épaules, sans mesure en cm. Méthode et limites : `docs/dynamic-method.html`.
+
+Depuis ce dossier : `npm test`, `npm run build`, `npm run dev`. Test navigateur spécifique dans cet environnement : `node tests/dynamic-ui.mjs` avec le serveur sur 4186, ou `DYNAMIC_URL` pour une autre URL. Tests numériques sur signaux connus ; vidéo réelle de profil utilisée uniquement pour le parcours technique, pas pour valider la précision posturale frontale. Safari iPhone réel et validation instrumentale restent à effectuer. Le workflow Pages existant publie le module et la navigation des cinq modules après un push sur main.
