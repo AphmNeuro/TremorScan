@@ -3,6 +3,7 @@ export async function addNav(path){
  let html=clinicalCopy(await readFile(path,'utf8'));
  const face=path.replaceAll('\\','/').includes('/visage/'),base=face?'../':'./';
  if(face){
+   html=html.replace('</section>','</section>'+'<section class="panel"><details id="face-tutorial"><summary>Tutoriel · Mouvements du visage</summary><ol><li>Filmer un seul visage entier de face, avec un éclairage uniforme et une caméra fixe.</li><li>Utiliser un enregistrement de 10 à 20 secondes. Un mouvement régulier est nécessaire pour estimer une fréquence ; un mouvement isolé ou irrégulier peut ne donner aucune fréquence.</li><li>Importer la vidéo puis lancer l’analyse. Vérifier les repères superposés au visage.</li><li>Lire chaque fréquence avec son masque : les points rouges contribuent au signal correspondant, sans prouver son origine anatomique.</li><li>Distinguer le mouvement global, les signaux locaux et les signaux partagés entre plusieurs régions. Exporter le CSV.</li></ol><p>Les clignements volontaires peuvent servir à apprendre le parcours ; une fréquence calculée ne caractérise pas à elle seule une maladie.</p><button id="face-tutorial-start" hidden>Charger la vidéo du tutoriel</button></details></section>');
    // Remove the controls, rather than relying on CSS or a second initializer.
    html=html.replace(/<div class="mode-choice"[^>]*>[\s\S]*?<\/div>/,'');
    html=html.replace(/<script[^>]*src="[^\"]*face-route.js[^\"]*"[^>]*><\/script>/,'');
@@ -40,9 +41,18 @@ export async function addNav(path){
    const faceWorker=(await readFile(src+'worker.js','utf8')).replace('./analysis.js','./analysis.js?v=3');
    await writeFile(src+'face-video.js',faceVideo);await writeFile(src+'face-bootstrap.js',faceBootstrap);await writeFile(src+'face-worker.js',faceWorker);
    app=app.replace('./video.js','./face-video.js?v=3');
+   app="import {bindTutorial} from '../../src/tutorials.js?v=1';\nlet faceTutorial=false;\n"+app;
+   app=app.replace('async function load(file) {','async function load(file,{tutorial=false}={}) {\n faceTutorial=tutorial;');
+   app=app.replace('data = await session.analyze([low, high]);',"data = await session.analyze([low, high]);data.meta.tutorial=faceTutorial;");
+   app+="\nbindTutorial({key:'face',button:$('face-tutorial-start'),onError:text=>message(text,true),onLoad:file=>load(file,{tutorial:true})});\n";
+   let faceExport=await readFile(src+'export.js','utf8');
+   faceExport=faceExport.replace('return csv([','return tutorialCSV(data,[').replaceAll('return csv(rows);','return tutorialCSV(data,rows);');
+   faceExport+="\nfunction tutorialCSV(data,rows){return csv(rows.map((row,i)=>[...row,i?String(data.meta?.tutorial??false):'tutorial']));}\n";
+   await writeFile(src+'face-export.js',faceExport);app=app.replace('./export.js','./face-export.js?v=1');
+
 
    await writeFile(path.replace(/index\.html$/,'src/face-app.js'),clinicalCopy(app));
-   html=html.replace(/src="\.\/src\/app\.js[^\"]*"/,'src="./src/face-app.js?v=4"');
+   html=html.replace(/src="\.\/src\/app\.js[^\"]*"/,'src="./src/face-app.js?v=5"');
  }
  if(html.includes('aria-label="Type de mesure"')){
   html=html.replace(/(<nav[^>]*aria-label="Type de mesure"[^>]*>)([\s\S]*?)(<\/nav>)/,(_,open,links,close)=>open+links+(links.includes('gait.html')?'':`<a href="${base}gait.html">GaitScan</a>`)+(links.includes('dynamic.html')?'':`<a href="${base}dynamic.html">Posture dynamique</a>`)+close);
