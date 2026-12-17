@@ -1,6 +1,6 @@
 import {readFile,writeFile} from 'node:fs/promises';
 export async function addNav(path){
- let html=await readFile(path,'utf8');
+ let html=clinicalCopy(await readFile(path,'utf8'));
  const face=path.replaceAll('\\','/').includes('/visage/'),base=face?'../':'./';
  if(face){
    // Remove the controls, rather than relying on CSS or a second initializer.
@@ -41,8 +41,8 @@ export async function addNav(path){
    await writeFile(src+'face-video.js',faceVideo);await writeFile(src+'face-bootstrap.js',faceBootstrap);await writeFile(src+'face-worker.js',faceWorker);
    app=app.replace('./video.js','./face-video.js?v=3');
 
-   await writeFile(path.replace(/index\.html$/,'src/face-app.js'),app);
-   html=html.replace(/src="\.\/src\/app\.js[^\"]*"/,'src="./src/face-app.js?v=3"');
+   await writeFile(path.replace(/index\.html$/,'src/face-app.js'),clinicalCopy(app));
+   html=html.replace(/src="\.\/src\/app\.js[^\"]*"/,'src="./src/face-app.js?v=4"');
  }
  if(html.includes('aria-label="Type de mesure"')){
   html=html.replace(/(<nav[^>]*aria-label="Type de mesure"[^>]*>)([\s\S]*?)(<\/nav>)/,(_,open,links,close)=>open+links+(links.includes('gait.html')?'':`<a href="${base}gait.html">GaitScan</a>`)+(links.includes('dynamic.html')?'':`<a href="${base}dynamic.html">Posture dynamique</a>`)+close);
@@ -55,3 +55,5 @@ export async function addNav(path){
  await writeFile(path,html);
 }
 for(const path of process.argv.slice(2))await addNav(path);
+
+function clinicalCopy(text){text=text.replaceAll("Privilégiez 60 i/s","Durée de l’enregistrement").replaceAll("Vidéo standard, sans ralenti ni montage.","Enregistrement de 10 à 20 secondes, sans ralenti ni montage.");for(const [before,after]of [["OBSERVER LE MOUVEMENT", "ANALYSE DU TREMBLEMENT"], ["OBSERVER LA POSTURE", "MESURES POSTURALES"], ["OBSERVER LA MARCHE", "ANALYSE DE LA MARCHE"], ["OBSERVER LE MAINTIEN POSTURAL", "ANALYSE DU MAINTIEN POSTURAL"], ["Commençons par une main.", "Acquisition vidéo de la main"], ["Commençons par un visage.", "Acquisition vidéo du visage"], ["01 / VOTRE VIDÉO", "01 / ACQUISITION VIDÉO"], ["Votre enregistrement", "Enregistrement vidéo"], ["Votre résultat", "Résultats de l’analyse"], ["Votre vidéo reste sur cet appareil.", "Traitement vidéo sur cet appareil."], ["Avez-vous une gommette étalon ?", "Calibration de l’amplitude"], ["Local, explicite, expérimental.", "Traitement des données et limites"], ["Une vidéo, des pas vérifiables, des mesures descriptives.", "Mesures spatio-temporelles et cinématiques de la marche à partir d’une vidéo."], ["Un passage droit, un téléphone fixe.", "Conditions d’acquisition"], ["Tutoriel : essayer avec une vidéo fournie", "Tutoriel sur une vidéo de marche"], ["Entraînez-vous sur une vraie vidéo de marche de profil, corps entier et caméra fixe.", "Le tutoriel utilise une vidéo de marche de profil, avec cadrage du corps entier et caméra fixe."], ["Cliquez « Replacer à l’image affichée » ; observez le recalcul.", "Utilisez « Replacer à l’image affichée » pour corriger l’événement. Les mesures sont recalculées."], ["Une vidéo de face pour décrire les mouvements pendant le maintien d’une position.", "Mesure des déplacements et des angles corporels pendant le maintien debout, à partir d’une vidéo frontale."], ["Prenez une photo : le squelette se place automatiquement. Ajustez les repères si nécessaire, puis lancez l’analyse.", "Le suivi automatique propose un squelette et des repères sur la photo. Vérifiez leur position anatomique, corrigez-les si nécessaire, puis confirmez la mesure."], ["Seuils de référence demandés :", "Seuils angulaires de référence :"], ["vos repères manuels", "les repères manuels"], ["Vos repères manuels", "Les repères manuels"], ["votre appareil", "l’appareil"], ["votre résultat", "le résultat"], ["Analyse terminée. Consultez les limites avec le résultat.", "Analyse terminée. Les résultats et les indicateurs de qualité sont disponibles."], ["Essayez une vidéo de 10 à 20 secondes, téléphone fixe et main bien éclairée.", "Acquisition recommandée : 10 à 20 secondes, caméra fixe, main entière visible et éclairage uniforme."], ["Étendue entre les positions habituelles les plus à gauche et à droite (P95 − P5).", "Étendue latérale du déplacement : percentile 95 − percentile 5."], ["Les points faiblement détectés ne sont pas dessinés. Le squelette est une estimation, pas une localisation anatomique validée au millimètre. Il n’y a pas de correction manuelle des points dans cette première version.", "Les repères de confiance insuffisante ne sont pas affichés. Leur localisation est estimée par le modèle ; la précision anatomique en millimètres n’est pas validée. La correction manuelle des repères n’est pas disponible dans ce module."], ["Prototype", "Version de recherche"]])text=text.replaceAll(before,after);return text;}
