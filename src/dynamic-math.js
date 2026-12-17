@@ -56,7 +56,7 @@ export function analyzeDynamic(raw,meta){
 export function dynamicCSV(result,trial){
  const cell=v=>'"'+String(v??'').replaceAll('"','""')+'"',rows=[['type','trial_id','condition','front_foot','label','key','time_s','value','unit','coverage','details']];
  const row=(type,key='',time='',value='',unit='',coverage='',details='')=>[type,trial.id,trial.condition,trial.frontFoot,trial.label,key,time,value,unit,coverage,details];
- rows.push(row('parameters','','','','','',JSON.stringify({...result.meta,trial:{state:trial.state,eyes:trial.eyes}})));
+ rows.push(row('parameters','','','','','',JSON.stringify({...result.meta,trial:{state:trial.state,eyes:trial.eyes,tutorial:trial.tutorial??false}})));
  for(const m of result.metrics){for(const measure of ['mean','amplitude','rms'])rows.push(row('metric',m.key+'_'+measure,'',m[measure],m.unit,m.coverage,m.definition+' '+m.reason));rows.push(row('frequency',m.key,'',m.frequency.value,'Hz',m.coverage,JSON.stringify({reason:m.frequency.reason,band:m.frequency.band,resolution:m.frequency.resolution,continuousSeconds:m.frequency.duration,stability:m.frequency.stability})));rows.push(row('metric',m.key+'_usable_seconds','',m.usableSeconds,'s',m.coverage));}
  for(const [key,values]of Object.entries(result.series))for(const p of values)rows.push(row('series',key,p.t,p.v,result.definitions[key].unit));
  for(const f of result.frames)rows.push(row('raw_landmarks','',f.t,'','normalized image','',JSON.stringify({people:f.people,p:f.p,crop:f.crop,trackingSource:f.trackingSource})));

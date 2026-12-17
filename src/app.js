@@ -1,20 +1,22 @@
+import {bindTutorial} from './tutorials.js?v=1';
 import {calibrateResults} from './calibration.js?v=1';
 import { VideoSession } from "./video.js?v=9";
 import { overlay, plot } from "./charts.js?v=8";
-import { download, resultCSV, timeCSV } from "./export.js?v=audit1";
+import { download, resultCSV, timeCSV } from "./export.js?v=tutorial1";
 import { quantile, detrend } from "./spectrum.js";
 const $ = (id) => document.getElementById(id);
 let data = null,
   loading = false,
   disposers = [];
 const video = $("video");
+let trialTutorial=false,tutorialAbort=null;
 let lastPaint = 0, handStep=1, calibration={enabled:false,diameterCm:null}, baseData=null;
-function handShow(step){handStep=step;$('hand-calibration').hidden=step!==1;$('hand-import').hidden=step!==2;$('hand-instructions').hidden=step!==2;$('workspace').hidden=step!==3;$('results').hidden=step!==4;$('hand-back').hidden=step===1;$('hand-step-status').textContent=`Étape ${step} sur 4 · ${['Étalon','Vidéo','Analyse','Résultats'][step-1]}`;$('hand-step-status').scrollIntoView({block:'start'});}
+function handShow(step){handStep=step;$('hand-tutorial').hidden=step!==1;$('hand-tutorial-note').hidden=!trialTutorial||step<3;$('hand-calibration').hidden=step!==1;$('hand-import').hidden=step!==2;$('hand-instructions').hidden=step!==2;$('workspace').hidden=step!==3;$('results').hidden=step!==4;$('hand-back').hidden=step===1;$('hand-step-status').textContent=`Étape ${step} sur 4 · ${['Étalon','Vidéo','Analyse','Résultats'][step-1]}`;$('hand-step-status').scrollIntoView({block:'start'});}
 $('marker-choice').onchange=()=>{$('marker-size-label').hidden=$('marker-choice').value!=='blue';};
 $('calibration-next').onclick=()=>{const enabled=$('marker-choice').value==='blue',diameter=Number($('marker-size').value);if(enabled&&!(diameter>=.1&&diameter<=10)){ $('marker-error').textContent='Renseignez un diamètre entre 0,1 et 10 cm.';return;}$('marker-error').textContent='';calibration={enabled,diameterCm:enabled?diameter:null};$('hand-calibration-summary').textContent=enabled?`Gommette bleue : diamètre ${diameter} cm. Amplitude projetée, crête à crête.`:'Sans étalon : fréquence seulement, amplitude en cm non mesurée.';handShow(baseData?3:2);};
 $('hand-back').onclick=()=>{if(!loading)handShow(handStep===4?3:handStep===3?2:1);};
 $('hand-revise').onclick=()=>handShow(3);
-$('hand-new').onclick=()=>{session.dispose();baseData=null;resetResults();handShow(1);};
+$('hand-new').onclick=()=>{trialTutorial=false;session.dispose();baseData=null;resetResults();handShow(1);};
 function message(text, error = false) {
   $("message").textContent = text;
   $("message").className = text ? (error ? "error" : "success") : "";
@@ -22,7 +24,7 @@ function message(text, error = false) {
 function locked(on) {
   loading = on;
   for (const id of [
-    "calibration-next", "marker-choice", "marker-size", "hand-back", "hand-new", "hand-revise",
+    "hand-tutorial-start", "calibration-next", "marker-choice", "marker-size", "hand-back", "hand-new", "hand-revise",
     "capture",
     "import",
     "analyze",
@@ -58,9 +60,9 @@ function resetResults() {
   disposers.forEach((f) => f());
   disposers = [];
 }
-async function load(file) {
+async function load(file,{tutorial=false}={}) {
   if (!file || loading) return;
-  resetResults();baseData=null;
+  resetResults();baseData=null;trialTutorial=tutorial;
   message("Ouverture de la vidéo…");
   locked(true);
   try {
@@ -96,9 +98,9 @@ $("clear").onclick = () => {
   session.dispose();
   resetResults();
   $("workspace").hidden = true;
-  baseData=null;handShow(2);message("Vidéo et données de la session effacées.");
+  baseData=null;trialTutorial=false;handShow(2);message("Vidéo et données de la session effacées.");
 };
-$("cancel").onclick = () => session.cancel();
+$("cancel").onclick = () => {tutorialAbort?.abort();session.cancel();};
 $("analyze").onclick = async () => {
   const low = Number($("low").value),
     high = Number($("high").value);
@@ -116,6 +118,7 @@ $("analyze").onclick = async () => {
   $("progress").value = 0;
   try {
     baseData = await session.analyze([low, high]);
+    baseData={...baseData,meta:{...baseData.meta,tutorial:trialTutorial,tutorialSource:trialTutorial?'team-tutorial':null}};
     data=calibrateResults(baseData,calibration);
     render();handShow(4);
     $("results").scrollIntoView({ block: "start" });
@@ -250,7 +253,7 @@ video.addEventListener("seeked", () => {
   if (video.paused) replay();
 });
 window.addEventListener("pagehide", () => {
-  baseData=null;
+  baseData=null;tutorialAbort?.abort();
   session.dispose();
   resetResults();
   $("workspace").hidden = true;
@@ -258,3 +261,5 @@ window.addEventListener("pagehide", () => {
 });
 
 handShow(1);
+
+bindTutorial({key:'hand',button:$('hand-tutorial-start'),onBusy:locked,onError:text=>message(text,true),onLoad:async(file,config)=>{const d=config.markerDiameterCm;calibration={enabled:Number.isFinite(d)&&d>0,diameterCm:Number.isFinite(d)&&d>0?d:null};$('marker-choice').value=calibration.enabled?'blue':'none';if(calibration.enabled)$('marker-size').value=String(d);$('marker-choice').onchange();$('hand-calibration-summary').textContent=calibration.enabled?`Tutoriel : gommette de ${d} cm.`:'Tutoriel sans étalon : fréquence seulement.';await load(file,{tutorial:true});}});
