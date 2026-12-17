@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';import {tutorialURL} from '../src/tutorials.js';
+test('Unconfigured examples are inactive until media are supplied',async()=>{const config=JSON.parse(await readFile(new URL('../assets/tutorials.json',import.meta.url)));assert.deepEqual(Object.keys(config),['hand','face','posture','dynamic']);for(const entry of Object.values(config))assert.equal(tutorialURL(entry),null);});
+test('Tutorial media paths remain within local assets',()=>{const base=new URL('https://example.test/TremorScan/assets/tutorials.json');assert.equal(tutorialURL({path:'example.mp4'},base).href,'https://example.test/TremorScan/assets/example.mp4');for(const path of ['../patient.mp4','https://other.test/video.mp4','/video.mp4','file.svg'])assert.throws(()=>tutorialURL({path},base));});
