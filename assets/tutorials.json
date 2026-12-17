@@ -1,0 +1,6 @@
+{
+  "hand": {"path": null, "name": "tutoriel-main.mp4", "mime": "video/mp4", "source": "", "markerDiameterCm": null},
+  "face": {"path": null, "name": "tutoriel-visage.mp4", "mime": "video/mp4", "source": ""},
+  "posture": {"path": null, "name": "tutoriel-posture.mp4", "mime": "video/mp4", "source": ""},
+  "dynamic": {"path": null, "name": "tutoriel-posture-dynamique.mp4", "mime": "video/mp4", "source": ""}
+}
