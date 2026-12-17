@@ -121,7 +121,7 @@ $("analyze").onclick = async () => {
     $("results").scrollIntoView({ block: "start" });
     message(
       data.results.some((r) => r.frequencies?.length)
-        ? "Analyse terminée. Consultez les limites avec votre résultat."
+        ? "Analyse terminée. Les résultats et les indicateurs de qualité sont disponibles."
         : "Analyse terminée sans estimation suffisamment fiable. Consultez les détails.",
       false,
     );
@@ -206,7 +206,7 @@ function render() {
       disposers.push(plot(c, ids.map(i=>a.spec.freq[i]), ids.map(i=>a.spec.power[i]), {xlabel:"Fréquence (Hz)", ylabel:"Puissance (pixels² / Hz)", markers:frequencies}));
       disposers.push(plot(mc, a.grid.times, detrend(a.grid.values), {ylabel:"Déplacement (pixels)"}));
     } else {
-      card.append(node("p", "Essayez une vidéo de 10 à 20 secondes, téléphone fixe et main bien éclairée.", "fine"));
+      card.append(node("p", "Acquisition recommandée : 10 à 20 secondes, caméra fixe, main entière visible et éclairage uniforme.", "fine"));
       container.append(card);
     }
   }
