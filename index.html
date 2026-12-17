@@ -14,7 +14,7 @@
     />
     <title>TremorScan — Analyse vidéo</title>
     <link rel="stylesheet" href="./style.css" />
-    <script type="module" src="./src/app.js?v=20261216-1"></script>
+    <script type="module" src="./src/app.js?v=20261217-1"></script>
   </head>
   <body>
     <a class="skip" href="#main">Aller au contenu</a>
@@ -22,25 +22,25 @@
       <a class="brand" href="./"
         ><span class="brand-icon" aria-hidden="true">∿</span>TremorScan<span
           class="tag"
-          >Prototype</span
+          >Version de recherche</span
         ></a
       ><a href="./docs/methodologie.html">Méthode & limites ↗</a>
     </header>
     <main id="main">
       <section class="intro">
-        <p class="eyebrow">OBSERVER LE MOUVEMENT</p>
-        <h1>Un mouvement.<br /><em>Une fréquence à explorer.</em></h1>
+        <p class="eyebrow">ANALYSE DU TREMBLEMENT</p>
+        <h1 class="sr">Analyse du tremblement de la main</h1>
         <p class="subtitle">Analyse vidéo de la fréquence des tremblements.</p>
         <p class="local">
-          <span aria-hidden="true">◉</span> Votre vidéo reste sur cet appareil.
+          <span aria-hidden="true">◉</span> Traitement vidéo sur cet appareil.
         </p>
       </section>
       <nav class="guided-steps" aria-label="Étapes de l’analyse"><p id="hand-step-status" role="status">Étape 1 sur 4 · Étalon</p></nav>
-<section id="hand-calibration" class="panel"><h2>Avez-vous une gommette étalon ?</h2><p>La fréquence se mesure avec ou sans gommette. L’amplitude en centimètres nécessite une gommette bleue ronde, collée sur la main et visible face à l’objectif.</p><label>Étalon<select id="marker-choice"><option value="none">Sans gommette · fréquence seulement</option><option value="blue">Avec une gommette bleue</option></select></label><label id="marker-size-label" hidden>Diamètre réel de la gommette (cm)<input id="marker-size" type="number" min="0.1" max="10" step="0.1" value="1"></label><p id="marker-error" role="alert"></p><button id="calibration-next" class="primary">Suivant · Vidéo</button></section>
+<section id="hand-calibration" class="panel"><h2>Calibration de l’amplitude</h2><p>La fréquence se mesure avec ou sans gommette. L’amplitude en centimètres nécessite une gommette bleue ronde, collée sur la main et visible face à l’objectif.</p><label>Étalon<select id="marker-choice"><option value="none">Sans gommette · fréquence seulement</option><option value="blue">Avec une gommette bleue</option></select></label><label id="marker-size-label" hidden>Diamètre réel de la gommette (cm)<input id="marker-size" type="number" min="0.1" max="10" step="0.1" value="1"></label><p id="marker-error" role="alert"></p><button id="calibration-next" class="primary">Suivant · Vidéo</button></section>
 <section id="hand-import" hidden class="panel import-panel" aria-labelledby="start-title">
         <div>
-          <p class="eyebrow">01 / VOTRE VIDÉO</p>
-          <h2 id="start-title">Commençons par une main.</h2>
+          <p class="eyebrow">01 / ACQUISITION VIDÉO</p>
+          <h2 id="start-title">Acquisition vidéo de la main</h2>
           <p>Filmez 10 à 20 secondes, avec la main entière bien visible.</p>
         </div>
         <div class="import-actions">
@@ -73,7 +73,7 @@
         <div class="section-head">
           <div>
             <p class="eyebrow">02 / ANALYSE LOCALE</p>
-            <h2>Votre enregistrement</h2>
+            <h2>Enregistrement vidéo</h2>
             <p id="file-info"></p>
           </div>
           <button id="clear" class="text-button">Effacer la vidéo</button>
@@ -133,7 +133,7 @@
               <p id="progress-label" role="status"></p>
             </div>
             <p class="fine">
-              La vitesse s'adapte à votre appareil. Gardez cette page ouverte
+              La vitesse s'adapte à l’appareil. Gardez cette page ouverte
               pendant le calcul ; une reprise plus lente peut être nécessaire.
               Après une première analyse, modifier la bande recalcule uniquement
               les spectres : les coordonnées sont réutilisées en mémoire.
@@ -145,7 +145,7 @@
         <div class="section-head">
           <div>
             <p class="eyebrow">03 / RÉSULTATS</p>
-            <h2 id="results-title">Votre résultat</h2>
+            <h2 id="results-title">Résultats de l’analyse</h2>
           </div>
           <div class="exports">
             <button id="export-results" class="secondary">
@@ -169,12 +169,12 @@
         </p>
       </section>
       <section class="privacy">
-        <h2>Local, explicite, expérimental.</h2>
+        <h2>Traitement des données et limites</h2>
         <p>
           Aucune vidéo ni coordonnée anatomique n'est envoyée à un serveur.
           Aucun compte, aucune télémétrie. Fermer ou effacer la vidéo libère les
           données de la session ; seuls les exports que vous téléchargez restent
-          sur votre appareil.
+          sur l’appareil.
         </p>
         <p>
           Ce prototype n'est pas un dispositif médical diagnostique validé. Le
