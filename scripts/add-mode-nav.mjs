@@ -3,7 +3,7 @@ export async function addNav(path){
  let html=clinicalCopy(await readFile(path,'utf8'));
  const face=path.replaceAll('\\','/').includes('/visage/'),base=face?'../':'./';
  if(face){
-   html=html.replace('</section>','</section>'+'<section class="panel" id="face-tutorial" aria-labelledby="face-tutorial-title"><h2 id="face-tutorial-title">Tutoriel sur une vidéo du visage</h2><p>Suivi des repères faciaux, analyse de la périodicité et lecture des masques associés à chaque fréquence. Le tutoriel utilise le parcours habituel du module.</p><button id="face-tutorial-start" class="primary" hidden>Démarrer le tutoriel</button><details><summary>Que faire dans le tutoriel ?</summary><ol><li>Filmer un seul visage entier de face, avec un éclairage uniforme et une caméra fixe.</li><li>Utiliser un enregistrement de 10 à 20 secondes. Un mouvement régulier est nécessaire pour estimer une fréquence ; un mouvement isolé ou irrégulier peut ne donner aucune fréquence.</li><li>Importer la vidéo puis lancer l’analyse. Vérifier les repères superposés au visage.</li><li>Lire chaque fréquence avec son masque : les points rouges contribuent au signal correspondant, sans prouver son origine anatomique.</li><li>Distinguer le mouvement global, les signaux locaux et les signaux partagés entre plusieurs régions. Exporter le CSV.</li></ol><p>Les clignements volontaires peuvent servir à apprendre le parcours ; une fréquence calculée ne caractérise pas à elle seule une maladie.</p></details></section>');
+   html=html.replace('</section>','</section>'+'<section class="panel" id="face-tutorial" aria-labelledby="face-tutorial-title"><h2 id="face-tutorial-title">Tutoriel sur une vidéo du visage</h2><p>Vidéo de démonstration de 11 secondes. Le tutoriel permet de vérifier le suivi, d’examiner la carte de mobilité du visage et de lire les fréquences éventuellement retenues. Les mouvements de tête doivent aussi être pris en compte.</p><button id="face-tutorial-start" class="primary" hidden>Démarrer le tutoriel</button><details><summary>Que faire dans le tutoriel ?</summary><ol><li>Filmer un seul visage entier de face, avec un éclairage uniforme et une caméra fixe.</li><li>Utiliser un enregistrement de 10 à 20 secondes. Un mouvement régulier est nécessaire pour estimer une fréquence ; un mouvement isolé ou irrégulier peut ne donner aucune fréquence.</li><li>Importer la vidéo puis lancer l’analyse. Vérifier les repères superposés au visage.</li><li>Examiner la carte de mobilité : bleu faible, jaune intermédiaire, rouge élevé. Lire ensuite chaque fréquence avec son masque de points contributeurs.</li><li>Distinguer le mouvement global, les signaux locaux et les signaux partagés entre plusieurs régions. Exporter le CSV.</li></ol><p>Les clignements volontaires peuvent servir à apprendre le parcours ; une fréquence calculée ne caractérise pas à elle seule une maladie.</p></details></section>');
    // Remove the controls, rather than relying on CSS or a second initializer.
    html=html.replace(/<div class="mode-choice"[^>]*>[\s\S]*?<\/div>/,'');
    html=html.replace(/<script[^>]*src="[^\"]*face-route.js[^\"]*"[^>]*><\/script>/,'');
@@ -41,6 +41,11 @@ export async function addNav(path){
    const faceWorker=(await readFile(src+'worker.js','utf8')).replace('./analysis.js','./analysis.js?v=3');
    await writeFile(src+'face-video.js',faceVideo);await writeFile(src+'face-bootstrap.js',faceBootstrap);await writeFile(src+'face-worker.js',faceWorker);
    app=app.replace('./video.js','./face-video.js?v=3');
+   app="import {appendFaceHeatmaps} from '../../src/face-heatmap.js?v=1';\nimport {FACE_IDS,FACE_CONNECTIONS,stabilizedFrames} from './face.js';\n"+app;
+   const heatmapInsertion='  const dt = data.meta.times.slice(1)';
+   if(!app.includes(heatmapInsertion))throw Error('Face render changed: review mobility-map integration.');
+   app=app.replace(heatmapInsertion,"  if(session.mode==='face')appendFaceHeatmaps(container,data,{FACE_IDS,FACE_CONNECTIONS,stabilizedFrames});\n"+heatmapInsertion);
+
    app="import {bindTutorial} from '../../src/tutorials.js?v=1';\nlet faceTutorial=false;\n"+app;
    app=app.replace('async function load(file) {','async function load(file,{tutorial=false}={}) {\n faceTutorial=tutorial;');
    app=app.replace('data = await session.analyze([low, high]);',"data = await session.analyze([low, high]);data.meta.tutorial=faceTutorial;");
@@ -53,7 +58,7 @@ export async function addNav(path){
 
 
    await writeFile(path.replace(/index\.html$/,'src/face-app.js'),clinicalCopy(app));
-   html=html.replace(/src="\.\/src\/app\.js[^\"]*"/,'src="./src/face-app.js?v=6"');
+   html=html.replace(/src="\.\/src\/app\.js[^\"]*"/,'src="./src/face-app.js?v=7"');
  }
  if(html.includes('aria-label="Type de mesure"')){
   html=html.replace(/(<nav[^>]*aria-label="Type de mesure"[^>]*>)([\s\S]*?)(<\/nav>)/,(_,open,links,close)=>open+links+(links.includes('gait.html')?'':`<a href="${base}gait.html">GaitScan</a>`)+(links.includes('dynamic.html')?'':`<a href="${base}dynamic.html">Posture dynamique</a>`)+close);
