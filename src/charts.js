@@ -1,4 +1,5 @@
 import { CONNECTIONS } from "./tracking.js";
+import {palmAxes} from './hand-rotation.js?v=1';
 export function overlay(canvas, video, hands = []) {
   const scale = Math.min(1, 960 / Math.max(video.videoWidth || 640, video.videoHeight || 480));
   const width = Math.round((video.videoWidth || 640) * scale);
@@ -30,6 +31,15 @@ export function overlay(canvas, video, hands = []) {
         Math.PI * 2,
       );
       c.fill();
+    }
+    const axes=palmAxes(p,width,height);
+    if(axes){
+      c.save();c.strokeStyle='#c92236';c.fillStyle='#c92236';c.lineWidth=Math.max(2,width/240);c.font=`bold ${Math.max(14,width/40)}px system-ui`;
+      for(const [name,v] of [['X',axes.x],['Y',axes.y]]){
+        const [cx,cy]=axes.center,length=Math.hypot(...v),size=Math.max(Math.hypot(...axes.y)*.65,width*.035),dx=v[0]/length*size,dy=v[1]/length*size;
+        c.beginPath();c.moveTo(cx-dx*.45,cy-dy*.45);c.lineTo(cx+dx,cy+dy);c.stroke();
+        c.beginPath();c.moveTo(cx+dx-dx*.18+dy*.1,cy+dy-dy*.18-dx*.1);c.lineTo(cx+dx,cy+dy);c.lineTo(cx+dx-dx*.18-dy*.1,cy+dy-dy*.18+dx*.1);c.stroke();c.fillText(name,cx+dx+4,cy+dy-4);
+      }c.restore();
     }
     // Show only the marker actually associated with this hand for calibration.
     if (h.marker) {

@@ -1,6 +1,7 @@
 import {blueMarkers} from "./marker.js";
 import { HandLandmarker, FilesetResolver } from "../vendor/vision_bundle.mjs";
-import { analyzeTracks } from "./analysis.js?v=audit1";
+import { analyzeTracks, analyzeSignal } from "./analysis.js?v=audit1";
+import {analyzeRotation} from './hand-rotation.js?v=1';
 let detector, markerCanvas, markerContext;
 self.onmessage = async ({ data }) => {
   try {
@@ -50,6 +51,7 @@ self.onmessage = async ({ data }) => {
           time: data.time,
           markers: markers.map(p=>({x:p.x/data.bitmap.width,y:p.y/data.bitmap.height,diameter:p.diameter/data.bitmap.width})),
           hands: result.landmarks,
+          worldHands: result.worldLandmarks,
         });
       } finally {
         data.bitmap.close();
@@ -63,7 +65,7 @@ self.onmessage = async ({ data }) => {
           data.height,
           data.band,
           data.count,
-        ),
+        ).map(r=>({...r,rotation:analyzeRotation(data.tracks.find(t=>t.id===r.id).frames,data.width,data.height,data.band,data.count,analyzeSignal)})),
       });
     } else if (data.type === "close") {
       detector?.close();

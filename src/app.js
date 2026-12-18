@@ -1,8 +1,9 @@
 import {bindTutorial} from './tutorials.js?v=1';
+import {appendRotation} from './hand-rotation-ui.js?v=1';
 import {calibrateResults} from './calibration.js?v=1';
-import { VideoSession } from "./video.js?v=9";
-import { overlay, plot } from "./charts.js?v=8";
-import { download, resultCSV, timeCSV } from "./export.js?v=tutorial1";
+import { VideoSession } from "./video.js?v=rotation1";
+import { overlay, plot } from "./charts.js?v=rotation1";
+import { download, resultCSV, timeCSV } from "./export.js?v=rotation1";
 import { quantile, detrend } from "./spectrum.js";
 const $ = (id) => document.getElementById(id);
 let data = null,
@@ -123,7 +124,7 @@ $("analyze").onclick = async () => {
     render();handShow(4);
     $("results").scrollIntoView({ block: "start" });
     message(
-      data.results.some((r) => r.frequencies?.length)
+      data.results.some((r) => r.frequencies?.length||r.rotation?.some(a=>a.frequencies.length))
         ? "Analyse terminée. Les résultats et les indicateurs de qualité sont disponibles."
         : "Analyse terminée sans estimation suffisamment fiable. Consultez les détails.",
       false,
@@ -168,10 +169,10 @@ function render() {
       const f = node("div", hz.toFixed(1), "frequency");
       f.append(node("small", " Hz")); values.append(f);
     });
-    title.append(values);
+    title.append(node('p','Fréquence du déplacement','fine'),values);
     const amplitudeBox = node('section', undefined, 'amplitude-result');
     amplitudeBox.append(node('p', 'AMPLITUDE DU MOUVEMENT', 'eyebrow'));
-    if(!calibration.enabled){amplitudeBox.append(node('strong','Non mesurée'),node('p','Essai sans étalon : fréquence seulement.','fine'));}else if(r.amplitudes?.length){
+    if(!calibration.enabled){amplitudeBox.append(node('strong','Non mesurée'),node('p','L’amplitude linéaire nécessite un étalon. Les angles n’en nécessitent pas.','fine'));}else if(r.amplitudes?.length){
       for(const a of r.amplitudes){
         const v=node('div',a.peakToPeak.toFixed(2),'frequency');v.append(node('small',' cm'));
         amplitudeBox.append(v,node('p',`Crête à crête · ${a.frequency.toFixed(1)} Hz`,'fine'));
@@ -213,6 +214,7 @@ function render() {
       container.append(card);
     }
   }
+  for(const [i,card] of [...container.querySelectorAll('.result-card')].entries())if(data.results[i]?.rotation)disposers.push(...appendRotation(card,data.results[i],data));
   const dt = data.meta.times.slice(1).map((t, i) => t - data.meta.times[i]);
   $("sampling").textContent =
     `${data.meta.count} images traitées · cadence médiane observée ${dt.length ? (1 / quantile(dt, 0.5)).toFixed(1) : "—"} images/s · ${data.meta.skipped} callbacks non traités pendant un calcul. La cadence originale du fichier n'est pas déduite de celle du traitement. ${data.meta.ambiguous} image(s) exclue(s) pour proximité ambiguë des mains.`;

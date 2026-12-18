@@ -2,7 +2,7 @@
 // Buffer messages until the ES module has installed its handler.
 const pending = [];
 self.onmessage = (event) => pending.push(event);
-import("./worker.js?v=audit1")
+import("./worker.js?v=rotation1")
   .then(() => {
     for (const event of pending) self.onmessage(event);
   })

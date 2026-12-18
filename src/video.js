@@ -1,4 +1,4 @@
-import { HandTracker } from "./tracking.js?v=8";
+import { HandTracker } from "./tracking.js?v=rotation1";
 import { PlaybackPacer, needsSlowerPass } from "./pacing.js";
 export class VideoSession {
   constructor(video, canvas, onProgress) {
@@ -94,7 +94,7 @@ export class VideoSession {
     this.skipped = 0;
     this.missedCallbacks = 0;
     this.end = Math.min(v.duration, 30);
-    this.worker = new Worker(new URL("./worker-bootstrap.js?v=audit1", import.meta.url));
+    this.worker = new Worker(new URL("./worker-bootstrap.js?v=rotation1", import.meta.url));
     const ready = new Promise((resolve, reject) => {
       this.abort = () => {
         clearTimeout(timeout);
@@ -239,7 +239,7 @@ export class VideoSession {
           }
           this.processed++;
           this.times.push(data.time);
-          const hands = this.tracker.add(data.time, data.hands, data.markers);
+          const hands = this.tracker.add(data.time, data.hands, data.markers, data.worldHands);
           this.frames.push({ time: data.time, hands });
           // A bounded pipeline avoids stop/start for every frame. Resume when
           // the detector has drained the queue; never retain more than 3 bitmaps.
@@ -357,7 +357,7 @@ export class VideoSession {
     const source = this.cached;
     this.cancelled = false;
     const started = performance.now();
-    this.worker = new Worker(new URL("./worker-bootstrap.js?v=audit1", import.meta.url));
+    this.worker = new Worker(new URL("./worker-bootstrap.js?v=rotation1", import.meta.url));
     this.onProgress({ phase: "spectrum", progress: 1, reused: true });
     return new Promise((resolve, reject) => {
       const cleanup = () => {

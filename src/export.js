@@ -11,7 +11,7 @@ export function timeCSV(data) {
       "y_normalized",
       "z_normalized",
       "x_px",
-      "y_px", "tutorial", "tutorial_source",
+      "y_px", "tutorial", "tutorial_source", "world_x_model_m", "world_y_model_m", "world_z_model_m",
     ],
   ];
   for (const t of data.tracks)
@@ -25,7 +25,7 @@ export function timeCSV(data) {
           p.y,
           p.z,
           p.x * data.meta.width,
-          p.y * data.meta.height, data.meta?.tutorial??false,data.meta?.tutorialSource,
+          p.y * data.meta.height, data.meta?.tutorial??false,data.meta?.tutorialSource, f.worldLandmarks?.[i]?.x,f.worldLandmarks?.[i]?.y,f.worldLandmarks?.[i]?.z,
         ]),
       );
   return csv(rows);
