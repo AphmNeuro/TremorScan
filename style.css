@@ -546,3 +546,5 @@ footer {
 .amplitude-result .eyebrow {margin-bottom:10px}
 .amplitude-result .frequency {font-size:clamp(32px,7vw,54px)}
 .amplitude-result .fine {max-width:560px;margin:8px 0}
+
+.rotation-result{border-top:1px solid var(--line);margin-top:24px;padding-top:16px}.rotation-axis{padding:14px 0;border-bottom:1px solid var(--line)}.rotation-axis h4{margin:0 0 6px}.rotation-result p{color:var(--muted);font-size:.9rem}.rotation-result button{margin-top:12px}
