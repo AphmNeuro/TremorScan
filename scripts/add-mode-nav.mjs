@@ -1,4 +1,4 @@
-import {readFile,writeFile} from 'node:fs/promises';
+import {readFile,writeFile,readdir} from 'node:fs/promises';
 export async function addNav(path){
  let html=clinicalCopy(await readFile(path,'utf8'));
  const face=path.replaceAll('\\','/').includes('/visage/'),base=face?'../':'./';
@@ -36,15 +36,17 @@ export async function addNav(path){
    analysis=analysis.replace(sharedMarker,`frequencyContributors:frequencies.map(f=>({frequency:f,pointIds:[...new Set(members.flatMap(r=>(r.frequencyContributors||[]).filter(c=>Math.abs(c.frequency-f)<.3).flatMap(c=>c.pointIds)))]})),\n        `+sharedMarker);
    await writeFile(analysisPath,analysis);
    const src=path.replace(/index\.html$/,'src/');
-   const faceVideo=(await readFile(src+'video.js','utf8')).replaceAll('./worker-bootstrap.js','./face-bootstrap.js?v=3');
-   const faceBootstrap=(await readFile(src+'worker-bootstrap.js','utf8')).replace('./worker.js','./face-worker.js?v=3');
-   const faceWorker=(await readFile(src+'worker.js','utf8')).replace('./analysis.js','./analysis.js?v=3');
+   const faceSource=await readFile(src+'face.js','utf8');
+   await writeFile(src+'face.js',faceSource.replace('...REGIONS.flatMap(r=>r.groups.flat())','...REGIONS.flatMap(r=>r.groups.flat()),133,362')); 
+   const faceVideo=(await readFile(src+'video.js','utf8')).replaceAll('./worker-bootstrap.js','./face-bootstrap.js?v=blink1');
+   const faceBootstrap=(await readFile(src+'worker-bootstrap.js','utf8')).replace('./worker.js','./face-worker.js?v=blink1');
+   const faceWorker=(await readFile(src+'worker.js','utf8')).replace('./analysis.js','./analysis.js?v=blink1');
    await writeFile(src+'face-video.js',faceVideo);await writeFile(src+'face-bootstrap.js',faceBootstrap);await writeFile(src+'face-worker.js',faceWorker);
-   app=app.replace('./video.js','./face-video.js?v=3');
-   app="import {appendFaceHeatmaps} from '../../src/face-heatmap.js?v=1';\nimport {FACE_IDS,FACE_CONNECTIONS,stabilizedFrames} from './face.js';\n"+app;
+   app=app.replace('./video.js','./face-video.js?v=blink1');
+   app="import {appendFaceHeatmaps} from '../../src/face-heatmap.js?v=1';\nimport {appendFaceClinical} from '../../src/face-clinical.js?v=1';\nimport {FACE_IDS,FACE_CONNECTIONS,stabilizedFrames,REGIONS} from './face.js';\n"+app;
    const heatmapInsertion='  const dt = data.meta.times.slice(1)';
    if(!app.includes(heatmapInsertion))throw Error('Face render changed: review mobility-map integration.');
-   app=app.replace(heatmapInsertion,"  if(session.mode==='face')appendFaceHeatmaps(container,data,{FACE_IDS,FACE_CONNECTIONS,stabilizedFrames});\n"+heatmapInsertion);
+   app=app.replace(heatmapInsertion,"  if(session.mode==='face'){appendFaceHeatmaps(container,data,{FACE_IDS,FACE_CONNECTIONS,stabilizedFrames});appendFaceClinical(container,data,{FACE_IDS,FACE_CONNECTIONS,REGIONS});}\n"+heatmapInsertion);
 
    app="import {bindTutorial} from '../../src/tutorials.js?v=1';\nlet faceTutorial=false;\n"+app;
    app=app.replace('async function load(file) {','async function load(file,{tutorial=false}={}) {\n faceTutorial=tutorial;');
@@ -58,7 +60,8 @@ export async function addNav(path){
 
 
    await writeFile(path.replace(/index\.html$/,'src/face-app.js'),clinicalCopy(app));
-   html=html.replace(/src="\.\/src\/app\.js[^\"]*"/,'src="./src/face-app.js?v=7"');
+   for(const name of await readdir(src)){if(!name.endsWith('.js'))continue;const content=await readFile(src+name,'utf8');await writeFile(src+name,content.replace(/(\.\/face\.js)(?:\?[^"'\s]*)?/g,'$1?v=blink1'));}
+   html=html.replace(/src="\.\/src\/app\.js[^\"]*"/,'src="./src/face-app.js?v=blink1"');
  }
  if(html.includes('aria-label="Type de mesure"')){
   html=html.replace(/(<nav[^>]*aria-label="Type de mesure"[^>]*>)([\s\S]*?)(<\/nav>)/,(_,open,links,close)=>open+links+(links.includes('gait.html')?'':`<a href="${base}gait.html">GaitScan</a>`)+(links.includes('dynamic.html')?'':`<a href="${base}dynamic.html">Posture dynamique</a>`)+close);
