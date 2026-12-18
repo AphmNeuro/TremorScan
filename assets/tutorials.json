@@ -7,10 +7,10 @@
     "markerDiameterCm": 1
   },
   "face": {
-    "path": null,
+    "path": "tutorial-visage.mp4",
     "name": "tutoriel-visage.mp4",
     "mime": "video/mp4",
-    "source": ""
+    "source": "Vidéo fournie par l’équipe TremorScan pour le tutoriel Visage. Aucune référence instrumentale associée."
   },
   "posture": {
     "path": null,
