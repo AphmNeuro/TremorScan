@@ -1,6 +1,7 @@
 import { mkdir, cp, access, writeFile } from "node:fs/promises";
 import {fileURLToPath} from 'node:url';
 import {addNav} from './add-mode-nav.mjs';
+import {secureSite} from './secure-site.mjs';
 const root = new URL("../", import.meta.url);
 for (const f of [
   "vendor/vision_bundle.mjs",
@@ -13,4 +14,5 @@ for (const f of ["index.html", "style.css", "posture.html", "posture.css", "gait
   await cp(new URL(f, root), new URL("dist/" + f, root), { recursive: true });
 for(const f of ['gait.html','posture.html','dynamic.html'])await addNav(fileURLToPath(new URL('dist/'+f,root)));
 await writeFile(new URL("dist/.nojekyll", root), "");
+await secureSite(fileURLToPath(new URL('dist/',root)));
 console.log("Construction terminée : dist/");
