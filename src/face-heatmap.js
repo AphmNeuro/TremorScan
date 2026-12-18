@@ -1,0 +1,23 @@
+import {faceMotion,heatColor,motionCSV} from './face-motion.js?v=1';
+const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
+const ns='http://www.w3.org/2000/svg',svgNode=(tag,attrs)=>{const n=document.createElementNS(ns,tag);for(const [k,v]of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
+export function appendFaceHeatmaps(container,data,{FACE_IDS,FACE_CONNECTIONS,stabilizedFrames}){
+ const maps=data.tracks.map(track=>({id:track.id,track,motion:faceMotion(stabilizedFrames(track.frames,data.meta.width,data.meta.height),FACE_IDS,{processedCount:data.meta.count})}));
+ const panel=node('section',undefined,'result-card face-motion-panel');panel.append(node('h2','Carte de mobilité du visage'),node('p','Déplacements locaux après correction de la translation, de la rotation et de l’échelle de la tête dans le plan de l’image. Cette carte inclut les mouvements non périodiques.','fine'));
+ for(const {id,track,motion}of maps){
+  const figure=node('figure',undefined,'face-mask-figure');figure.append(node('h3',`Visage ${id}`));
+  if(!motion.points.some(p=>Number.isFinite(p.rmsPercent))){figure.append(node('p',motion.reason));panel.append(figure);continue;}
+  const source=track.frames[Math.floor(track.frames.length/2)]?.landmarks;if(!source)continue;
+  const points=source.map((p,i)=>({x:p.x*data.meta.width,y:p.y*data.meta.height,id:FACE_IDS[i]})),xs=points.map(p=>p.x),ys=points.map(p=>p.y),minX=Math.min(...xs),minY=Math.min(...ys),width=Math.max(...xs)-minX,height=Math.max(...ys)-minY,pad=Math.max(width,height)*.1,radius=Math.max(width,height)*.009;
+  const svg=svgNode('svg',{viewBox:[minX-pad,minY-pad,width+pad*2,height+pad*2].join(' '),role:'img','aria-label':'Carte de mobilité locale : bleu faible, jaune intermédiaire, rouge élevé, gris non mesurable',class:'face-motion-map face-result-mask'});
+  for(const [a,b]of FACE_CONNECTIONS){const p=points[a],q=points[b];if(p&&q)svg.append(svgNode('line',{x1:p.x,y1:p.y,x2:q.x,y2:q.y,stroke:'#8ba2b0','stroke-width':radius*.5,opacity:.6}));}
+  const byId=new Map(motion.points.map(p=>[p.id,p]));for(const p of points){const m=byId.get(p.id),circle=svgNode('circle',{cx:p.x,cy:p.y,r:radius*1.35,fill:heatColor(m?.rmsPercent,motion.colorMaximum),'data-landmark-id':p.id,'data-motion-percent':m?.rmsPercent??'','data-coverage':m?.coverage??0});const title=svgNode('title',{});title.textContent=`Repère ${p.id} · ${Number.isFinite(m?.rmsPercent)?m.rmsPercent.toFixed(2)+' % de distance interoculaire':'non mesurable'} · suivi ${Math.round((m?.coverage||0)*100)} %`;circle.append(title);svg.append(circle);}
+  const caption=node('figcaption',`Échelle de cet enregistrement : 0 à ${motion.colorMaximum.toFixed(2)} % de distance interoculaire. Gris : suivi insuffisant.`,'fine');
+  const legend=svgNode('svg',{viewBox:'0 0 300 38',width:'100%',height:42,role:'img','aria-label':'Échelle de mobilité, de bleu à rouge'});for(let i=0;i<60;i++)legend.append(svgNode('rect',{x:i*5,y:2,width:5,height:12,fill:heatColor(i/59*motion.colorMaximum,motion.colorMaximum)}));const low=svgNode('text',{x:0,y:33,'font-size':12}),high=svgNode('text',{x:300,y:33,'font-size':12,'text-anchor':'end'});low.textContent='0 %';high.textContent=motion.colorMaximum.toFixed(2)+' %';legend.append(low,high);
+  figure.append(svg,legend,caption);panel.append(figure);
+ }
+ const method=node('details');method.append(node('summary','Calcul et interprétation de la carte'),node('p','Intensité : RMS 2D pondérée par les horodatages, après retrait d’une dérive linéaire robuste et plafonnement des 5 % de déplacements résiduels les plus élevés. Unité relative à la distance entre les coins externes des yeux ; aucune amplitude en cm n’est calculée. L’échelle des couleurs est propre à chaque enregistrement.','fine'),node('p','Les rotations de tête hors du plan, les expressions et les erreurs du modèle peuvent modifier la carte. La couleur ne mesure ni une probabilité diagnostique ni la sévérité d’un trouble. Les masques de fréquence restent affichés séparément.','fine'));
+ method.append(node('a','Méthode détaillée'));method.lastChild.href='../docs/face-motion.html';panel.append(method);
+ if(maps.some(m=>m.motion.points.length)){const button=node('button','Exporter la carte CSV','secondary');button.id='export-face-motion';button.onclick=()=>{const url=URL.createObjectURL(new Blob([motionCSV(maps,!!data.meta.tutorial)],{type:'text/csv;charset=utf-8'})),a=node('a');a.href=url;a.download='tremorscan-mobilite-visage.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};panel.append(button);}
+ container.append(panel);return maps;
+}
