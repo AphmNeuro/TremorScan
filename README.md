@@ -165,7 +165,14 @@ Tests numériques : `node --test tests/*.test.mjs`. Tests des parcours Main/Post
 
 ### Tutoriels par module
 
-Main, Visage, Posture et Posture dynamique disposent de consignes de tutoriel. Le chargement d’un exemple réutilise le parcours du module et identifie les exports comme données de tutoriel. Le tutoriel Main utilise `assets/tutorial-main.mp4`, vidéo fournie par l’équipe, avec diamètre de gommette confirmé à 1 cm. Les trois autres entrées de `assets/tutorials.json` restent désactivées (`path: null`) jusqu’à réception et vérification des supports. Pour activer un exemple, déposer le fichier dans `assets/` et renseigner son nom simple dans `path`, son type MIME, sa provenance et, pour Main, le diamètre de gommette si connu. Aucun téléchargement vidéo n’est effectué avant clic. GaitScan conserve son tutoriel existant.
+Main, Visage, Posture et Posture dynamique disposent de consignes de tutoriel. Le chargement d’un exemple réutilise le parcours du module et identifie les exports comme données de tutoriel. Le tutoriel Main utilise `assets/tutorial-main.mp4`, vidéo fournie par l’équipe, avec diamètre de gommette confirmé à 1 cm. Le tutoriel Visage utilise `assets/tutorial-visage.mp4`, fourni par l’équipe. Les entrées Posture et Posture dynamique de `assets/tutorials.json` restent désactivées (`path: null`) jusqu’à réception et vérification des supports. Pour activer un exemple, déposer le fichier dans `assets/` et renseigner son nom simple dans `path`, son type MIME, sa provenance et, pour Main, le diamètre de gommette si connu. Aucun téléchargement vidéo n’est effectué avant clic. GaitScan conserve son tutoriel existant.
 
 
 Tutoriel Main : source MOV de 8,83 s transcodée en MP4 H.264 SDR (HLG/BT.2020 vers BT.709), orientation conservée, 30 images/s et vitesse d’origine conservées, largeur 720 pixels. Son et métadonnées source retirés. L’exemple n’est pas une référence instrumentale. Vérification navigateur : `node tests/tutorial-main-ui.mjs` (variable `MAIN_TUTORIAL_URL` pour le site publié).
+
+
+### Carte de mobilité du visage
+
+La carte complète les masques de fréquence et reste calculable sur un mouvement non périodique. Elle réutilise la stabilisation faciale existante. Intensité par repère : RMS 2D pondérée par les horodatages, dérive linéaire robuste retirée (Theil–Sen, 64 observations distribuées au maximum), résidus plafonnés au percentile 95. Unité : pixels et pourcentage de distance entre les coins externes des yeux. L’échelle de couleurs est propre à l’enregistrement ; ce n’est ni une mesure en cm, ni un score de sévérité. Export CSV spécifique incluant couverture, durée, paramètres et mode tutoriel. Méthode : `docs/face-motion.html`.
+
+Le tutoriel Visage conserve les images et la cadence de la vidéo de 11 s fournie, sans piste audio ni métadonnées source. Tests : `tests/face-motion.test.mjs` et `node tests/face-heatmap-ui.mjs` (variable `FACE_TUTORIAL_URL` pour le site publié). Les repères les plus mobiles se situent dans le bas du visage sur cette séquence, sans présélection de région. Cette concordance visuelle n’est pas une validation instrumentale ou diagnostique.
