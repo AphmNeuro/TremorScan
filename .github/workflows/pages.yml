@@ -5,37 +5,40 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
   build:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          persist-credentials: false
           # Build the hand release with marker amplitude at the main URL.
-          ref: main
+          ref: ${{ github.sha }}
           path: stable
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: codex/visage-preview
+          persist-credentials: false
+          ref: 957d0f9af679b923cff37625ccbb6088d5d7eee1 # reviewed visage-preview
           path: preview
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
       - name: Build existing release
         working-directory: stable
         run: |
           node scripts/setup.mjs
+          node scripts/verify-vendor.mjs vendor stable
           node --test tests/*.test.mjs
           node scripts/build.mjs
       - name: Build parallel preview
         working-directory: preview
         run: |
           node scripts/setup.mjs
+          node ../stable/scripts/verify-vendor.mjs vendor preview
           node --test tests/*.test.mjs
           node scripts/build.mjs
       - name: Assemble both sites
@@ -45,12 +48,18 @@ jobs:
           mkdir -p stable/dist/visage
           cp -a preview/dist/. stable/dist/visage/
           node stable/scripts/add-mode-nav.mjs stable/dist/index.html stable/dist/visage/index.html
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - name: Validate published files and apply browser protections
+        run: node stable/scripts/secure-site.mjs stable/dist
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: stable/dist
   deploy:
+    timeout-minutes: 10
     needs: build
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -58,4 +67,4 @@ jobs:
     steps:
       - name: Deploy
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
