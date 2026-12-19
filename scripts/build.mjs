@@ -10,7 +10,7 @@ for (const f of [
 ])
   await access(new URL(f, root));
 await mkdir(new URL("dist/", root), { recursive: true });
-for (const f of ["index.html", "style.css", "posture.html", "posture.css", "gait.html", "gait.css", "dynamic.html", "dynamic.css", "navigation.css", "assets", "src", "vendor", "docs"])
+for (const f of ["index.html", "style.css", "dark-theme.css", "posture.html", "posture.css", "gait.html", "gait.css", "dynamic.html", "dynamic.css", "navigation.css", "viewer3d.css", "assets", "src", "vendor", "docs"])
   await cp(new URL(f, root), new URL("dist/" + f, root), { recursive: true });
 for(const f of ['gait.html','posture.html','dynamic.html'])await addNav(fileURLToPath(new URL('dist/'+f,root)));
 await writeFile(new URL("dist/.nojekyll", root), "");
