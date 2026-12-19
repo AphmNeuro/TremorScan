@@ -65,7 +65,7 @@ export function plot(
   canvas,
   x,
   y,
-  { xlabel = "Temps (s)", ylabel = "", peak = null, markers = peak === null ? [] : [peak] } = {},
+  { xlabel = "Temps (s)", ylabel = "", peak = null, markers = peak === null ? [] : [peak], markerUnit = "Hz" } = {},
 ) {
   const draw = () => {
     const w = canvas.clientWidth || 600,
@@ -78,8 +78,8 @@ export function plot(
     const box = { l: 58, t: 22, w: w - 78, h: 163 };
     let xmin = Math.min(...x),
       xmax = Math.max(...x),
-      ymin = Math.min(0, ...y),
-      ymax = Math.max(...y);
+      ymin = Math.min(0, ...y.filter(Number.isFinite)),
+      ymax = Math.max(0, ...y.filter(Number.isFinite));
     if (ymax === ymin) ymax = ymin + 1;
     if (xmax === xmin) xmax = xmin + 1;
     const X = (v) => box.l + ((v - xmin) / (xmax - xmin)) * box.w,
@@ -102,9 +102,8 @@ export function plot(
     c.strokeStyle = "#087f8c";
     c.lineWidth = 2;
     c.beginPath();
-    x.forEach((v, i) =>
-      i ? c.lineTo(X(v), Y(y[i])) : c.moveTo(X(v), Y(y[i])),
-    );
+    let drawing=false;
+    x.forEach((v,i)=>{if(!Number.isFinite(v)||!Number.isFinite(y[i])){drawing=false;return;}if(drawing)c.lineTo(X(v),Y(y[i]));else c.moveTo(X(v),Y(y[i]));drawing=true;});
     c.stroke();
     for (const peak of markers.filter(p => p >= xmin && p <= xmax)) {
       c.setLineDash([4, 4]);
@@ -116,7 +115,7 @@ export function plot(
       c.setLineDash([]);
       c.fillStyle = "#915718";
       c.fillText(
-        peak.toFixed(1) + " Hz",
+        peak.toFixed(1) + " " + markerUnit,
         Math.min(X(peak) + 5, w - 70),
         box.t + 12,
       );
@@ -135,8 +134,9 @@ export function plot(
     let i = 0;
     for (let j = 1; j < x.length; j++)
       if (Math.abs(x[j] - v) < Math.abs(x[i] - v)) i = j;
-    canvas.title = `${x[i]?.toFixed(2)} · ${y[i]?.toPrecision(4)}`;
-    canvas.nextElementSibling.textContent = `${xlabel} : ${x[i]?.toFixed(2)} — ${ylabel} : ${y[i]?.toPrecision(4)}`;
+    const formattedY=Number.isFinite(y[i])?y[i].toPrecision(4):"non disponible";
+    canvas.title = `${x[i]?.toFixed(2)} · ${formattedY}`;
+    canvas.nextElementSibling.textContent = `${xlabel} : ${x[i]?.toFixed(2)} — ${ylabel} : ${formattedY}`;
   };
   return () => {
     resize.disconnect();

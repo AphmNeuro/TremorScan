@@ -2,10 +2,11 @@ import {blueMarkers} from "./marker.js";
 import { HandLandmarker, FilesetResolver } from "../vendor/vision_bundle.mjs";
 import { analyzeTracks, analyzeSignal } from "./analysis.js?v=audit1";
 import {analyzeRotation} from './hand-rotation.js?v=pose3d1';
-let detector, markerCanvas, markerContext;
+let detector, markerCanvas, markerContext, skipMarkers=false;
 self.onmessage = async ({ data }) => {
   try {
     if (data.type === "init") {
+      skipMarkers=data.skipMarkers===true;
       if (typeof OffscreenCanvas === "undefined") {
         throw Error("Le traitement nécessite OffscreenCanvas. Mettez iOS et Safari à jour, puis réessayez.");
       }
@@ -38,7 +39,7 @@ self.onmessage = async ({ data }) => {
     } else if (data.type === "frame") {
       try {
         let markers=[];
-        if(true){
+        if(!skipMarkers){
           markerCanvas ||= new OffscreenCanvas(data.bitmap.width,data.bitmap.height);
           if(markerCanvas.width!==data.bitmap.width||markerCanvas.height!==data.bitmap.height){markerCanvas.width=data.bitmap.width;markerCanvas.height=data.bitmap.height;}
           markerContext ||= markerCanvas.getContext('2d',{willReadFrequently:true});
@@ -59,7 +60,7 @@ self.onmessage = async ({ data }) => {
     } else if (data.type === "analyze") {
       self.postMessage({
         type: "results",
-        results: analyzeTracks(
+        results: data.trackingOnly ? [] : analyzeTracks(
           data.tracks,
           data.width,
           data.height,

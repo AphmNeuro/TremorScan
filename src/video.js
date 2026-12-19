@@ -1,10 +1,11 @@
 import { HandTracker } from "./tracking.js?v=pose3d1";
 import { PlaybackPacer, needsSlowerPass } from "./pacing.js";
 export class VideoSession {
-  constructor(video, canvas, onProgress) {
+  constructor(video, canvas, onProgress, options = {}) {
     this.video = video;
     this.canvas = canvas;
     this.onProgress = onProgress;
+    this.options = options;
     this.url = null;
     this.worker = null;
     this.cancelled = false;
@@ -49,8 +50,9 @@ export class VideoSession {
       v.addEventListener("error", fail, { once: true });
       v.load();
     });
-    if (!v.videoWidth || !Number.isFinite(v.duration) || v.duration < 6)
-      throw Error("Une vidéo lisible d’au moins 6 secondes est nécessaire.");
+    const minimumSeconds=this.options.trackingOnly?2:6;
+    if (!v.videoWidth || !Number.isFinite(v.duration) || v.duration < minimumSeconds)
+      throw Error(`Une vidéo lisible d’au moins ${minimumSeconds} secondes est nécessaire.`);
     return { width: v.videoWidth, height: v.videoHeight, duration: v.duration };
   }
   async analyze(band) {
@@ -94,7 +96,7 @@ export class VideoSession {
     this.skipped = 0;
     this.missedCallbacks = 0;
     this.end = Math.min(v.duration, 30);
-    this.worker = new Worker(new URL("./worker-bootstrap.js?v=pose3d1", import.meta.url));
+    this.worker = new Worker(new URL("./worker-bootstrap.js?v=tapping1", import.meta.url));
     const ready = new Promise((resolve, reject) => {
       this.abort = () => {
         clearTimeout(timeout);
@@ -123,7 +125,7 @@ export class VideoSession {
         );
       };
     });
-    this.worker.postMessage({ type: "init" });
+    this.worker.postMessage({ type: "init", skipMarkers: this.options.trackingOnly === true });
     try {
       await ready;
     } catch (e) {
@@ -214,6 +216,7 @@ export class VideoSession {
         this.onProgress({ phase: "spectrum", progress: 1 });
         this.worker.postMessage({
           type: "analyze",
+          trackingOnly: this.options.trackingOnly === true,
           tracks: this.tracker.tracks,
           width: v.videoWidth,
           height: v.videoHeight,
@@ -357,7 +360,7 @@ export class VideoSession {
     const source = this.cached;
     this.cancelled = false;
     const started = performance.now();
-    this.worker = new Worker(new URL("./worker-bootstrap.js?v=pose3d1", import.meta.url));
+    this.worker = new Worker(new URL("./worker-bootstrap.js?v=tapping1", import.meta.url));
     this.onProgress({ phase: "spectrum", progress: 1, reused: true });
     return new Promise((resolve, reject) => {
       const cleanup = () => {
@@ -377,7 +380,7 @@ export class VideoSession {
         this.cached = { ...source, results: data.results, meta: { ...source.meta, reusedTracking: true, elapsedSeconds: (performance.now() - started) / 1000 } };
         resolve(this.cached);
       };
-      this.worker.postMessage({type: "analyze", tracks: source.tracks, width: source.meta.width, height: source.meta.height, band, count: source.meta.count});
+      this.worker.postMessage({type: "analyze", trackingOnly: this.options.trackingOnly === true, tracks: source.tracks, width: source.meta.width, height: source.meta.height, band, count: source.meta.count});
     });
   }
   dispose() {
