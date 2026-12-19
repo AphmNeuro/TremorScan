@@ -1,8 +1,8 @@
 import {bindTutorial} from './tutorials.js?v=1';
-import {appendRotation} from './hand-rotation-ui.js?v=1';
+import {appendRotation} from './hand-rotation-ui.js?v=pose3d1';
 import {calibrateResults} from './calibration.js?v=1';
-import { VideoSession } from "./video.js?v=rotation1";
-import { overlay, plot } from "./charts.js?v=rotation1";
+import { VideoSession } from "./video.js?v=pose3d1";
+import { overlay, plot } from "./charts.js?v=pose3d1";
 import { download, resultCSV, timeCSV } from "./export.js?v=rotation1";
 import { quantile, detrend } from "./spectrum.js";
 const $ = (id) => document.getElementById(id);

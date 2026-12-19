@@ -1,5 +1,6 @@
 import { CONNECTIONS } from "./tracking.js";
-import {palmAxes} from './hand-rotation.js?v=1';
+import {palmAxes} from './hand-rotation.js?v=pose3d1';
+import {palmGeometry} from './hand-pose3d.js?v=1';
 export function overlay(canvas, video, hands = []) {
   const scale = Math.min(1, 960 / Math.max(video.videoWidth || 640, video.videoHeight || 480));
   const width = Math.round((video.videoWidth || 640) * scale);
@@ -39,7 +40,13 @@ export function overlay(canvas, video, hands = []) {
         const [cx,cy]=axes.center,length=Math.hypot(...v),size=Math.max(Math.hypot(...axes.y)*.65,width*.035),dx=v[0]/length*size,dy=v[1]/length*size;
         c.beginPath();c.moveTo(cx-dx*.45,cy-dy*.45);c.lineTo(cx+dx,cy+dy);c.stroke();
         c.beginPath();c.moveTo(cx+dx-dx*.18+dy*.1,cy+dy-dy*.18-dx*.1);c.lineTo(cx+dx,cy+dy);c.lineTo(cx+dx-dx*.18-dy*.1,cy+dy-dy*.18+dx*.1);c.stroke();c.fillText(name,cx+dx+4,cy+dy-4);
-      }c.restore();
+      }
+      const geometry=palmGeometry(h.worldLandmarks);
+      if(geometry){const [cx,cy]=axes.center,size=Math.hypot(...axes.y)*.65,z=geometry.z;c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+z[0]*size,cy+z[1]*size);c.stroke();c.fillText('Z',cx+z[0]*size+4,cy+z[1]*size-4);}
+      c.strokeStyle='#77529d';c.fillStyle='#77529d';
+      const base=[5,9,13,17].reduce((a,i)=>[a[0]+p[i].x*width/4,a[1]+p[i].y*height/4],[0,0]);
+      for(const[label,q]of [['C',axes.center],['M',base]]){c.strokeRect(q[0]-3,q[1]-3,6,6);c.fillText(label,q[0]+6,q[1]+12);}
+      c.restore();
     }
     // Show only the marker actually associated with this hand for calibration.
     if (h.marker) {

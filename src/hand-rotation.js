@@ -1,4 +1,5 @@
 // Camera-relative orientation, not a validated anatomical forearm joint angle.
+import {palmPoseSeries} from './hand-pose3d.js?v=1';
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -45,7 +46,8 @@ export function rotationSamples(frames,width,height){
   }
   out[key].push({t:f.time,v:value});
   if(value!==null)state[key]={t:f.time,raw,value};
- }}return out;
+ }}const pose=palmPoseSeries(frames,width,height);for(const key of ['roll','pitch','yaw'])out[key]=pose.poses.map(p=>({t:p.time,v:p.valid?p[key]:null,fitError:p.error??null,palmPoints:p.points||[],referenceTime:pose.reference?.time??null}));
+ return out;
 }
 export function analyzeRotation(frames,width,height,band,count,analyzeSignal){
  const samples=rotationSamples(frames,width,height);
