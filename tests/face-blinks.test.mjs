@@ -15,3 +15,10 @@ test('Global head motion and withdrawn frequencies never paint a local zone',()=
 test('Standard inner eye corners preserve blink counts and tiny faces are unavailable',()=>{const f=fixture();f.frames.forEach(frame=>frame.landmarks.push(frame.landmarks[1],frame.landmarks[7]));assert.equal(faceBlinks(f,[...ids,133,362],100,100).bilateral,1);const small=faceBlinks(f,[...ids,133,362],10,10);assert.equal(small.rate,null);assert.equal(small.duration,0);});
 
 import{pointFrequencies}from'../src/face-blinks.js';test('Unsupported overlapping zone never erases supported frequency',()=>{const p=pointFrequencies([{ids:[1,2],frequency:3},{ids:[2,3],frequency:null}]);assert.equal(p.get(2),3);assert.equal(p.has(3),false);const conflict=pointFrequencies([{ids:[1,2],frequency:3},{ids:[2,3],frequency:8}]);assert.equal(conflict.get(2),null);});
+import{eyelidFrequencies,meanEventHz}from'../src/face-blinks.js';
+test('Eye labels retain accepted regional peaks and never replace them with blink counts',()=>{
+ const results=[{region:'right-eye',frequencies:[1.5,3],frequencyContributors:[]}];assert.deepEqual(eyelidFrequencies(results,[159,145],'right-eye'),[1.5,3]);assert.deepEqual(eyelidFrequencies(results,[386,374],'left-eye'),[]);assert.equal(meanEventHz(30),.5);assert.equal(meanEventHz(null),null);assert.equal(meanEventHz(0),0);
+});
+test('Shared eye frequencies require local contributors and accepted peaks; global head excluded',()=>{
+ const shared={region:'shared-face-1',frequencies:[1.5],frequencyContributors:[{frequency:1.5,pointIds:[159,145]}]};assert.deepEqual(eyelidFrequencies([shared],[159,145],'right-eye'),[1.5]);assert.deepEqual(eyelidFrequencies([{...shared,region:'head'}],[159,145],'right-eye'),[]);assert.deepEqual(eyelidFrequencies([{...shared,frequencies:[]}],[159,145],'right-eye'),[]);
+});
