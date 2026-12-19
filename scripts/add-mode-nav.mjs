@@ -1,4 +1,5 @@
 import {readFile,writeFile,readdir} from 'node:fs/promises';
+import {denseFaceSource} from './face-mesh.mjs';
 export async function addNav(path){
  let html=clinicalCopy(await readFile(path,'utf8'));
  const face=path.replaceAll('\\','/').includes('/visage/'),base=face?'../':'./';
@@ -18,7 +19,7 @@ export async function addNav(path){
  $('capture-hint').textContent='Filmez un seul visage de face pendant 10 à 20 secondes, sans parler.';
  $('lighting-title').textContent='Éclairez le visage';
  $('lighting-hint').textContent='Un seul visage de face, sans zone masquée.';
- $('tracking-hint').textContent='Les régions du visage sont suivies automatiquement, entre 0,5 et 15 Hz.';
+ $('tracking-hint').textContent='478 repères du visage sont suivis : maillage complet, paupières, lèvres et iris. Analyse régionale entre 0,5 et 15 Hz.';
  `;
    app=app.slice(0,start)+init+app.slice(end);
    app=app.replace(/"mode-hand",\s*"mode-face",/,'');
@@ -37,13 +38,16 @@ export async function addNav(path){
    await writeFile(analysisPath,analysis);
    const src=path.replace(/index\.html$/,'src/');
    const faceSource=await readFile(src+'face.js','utf8');
-   await writeFile(src+'face.js',faceSource.replace('...REGIONS.flatMap(r=>r.groups.flat())','...REGIONS.flatMap(r=>r.groups.flat()),133,362')); 
-   const faceVideo=(await readFile(src+'video.js','utf8')).replaceAll('./worker-bootstrap.js','./face-bootstrap.js?v=blink1');
-   const faceBootstrap=(await readFile(src+'worker-bootstrap.js','utf8')).replace('./worker.js','./face-worker.js?v=blink1');
-   const faceWorker=(await readFile(src+'worker.js','utf8')).replace('./analysis.js','./analysis.js?v=blink1');
+   const {FaceLandmarker}=await import('../vendor/vision_bundle.mjs');
+   await writeFile(src+'face.js',denseFaceSource(faceSource,[...FaceLandmarker.FACE_LANDMARKS_TESSELATION,...FaceLandmarker.FACE_LANDMARKS_LEFT_IRIS,...FaceLandmarker.FACE_LANDMARKS_RIGHT_IRIS]));
+   const faceCharts=await readFile(src+'charts.js','utf8');
+   await writeFile(src+'charts.js',faceCharts.replace('c.lineWidth = Math.max(2, canvas.width / 320);',"c.lineWidth = mode==='face'?Math.max(.45,canvas.width/1100):Math.max(2,canvas.width/320);\n    c.globalAlpha=mode==='face'?.45:1;").replace('    for (const q of p) {',"    c.globalAlpha=1;\n    for (const q of p) {").replace('canvas.width / 160,',"mode==='face'?Math.max(.7,canvas.width/650):canvas.width/160,"));
+   const faceVideo=(await readFile(src+'video.js','utf8')).replaceAll('./worker-bootstrap.js','./face-bootstrap.js?v=mesh478');
+   const faceBootstrap=(await readFile(src+'worker-bootstrap.js','utf8')).replace('./worker.js','./face-worker.js?v=mesh478');
+   const faceWorker=(await readFile(src+'worker.js','utf8')).replace('./analysis.js','./analysis.js?v=mesh478');
    await writeFile(src+'face-video.js',faceVideo);await writeFile(src+'face-bootstrap.js',faceBootstrap);await writeFile(src+'face-worker.js',faceWorker);
-   app=app.replace('./video.js','./face-video.js?v=blink1');
-   app="import {appendFaceHeatmaps} from '../../src/face-heatmap.js?v=1';\nimport {appendFaceClinical} from '../../src/face-clinical.js?v=1';\nimport {FACE_IDS,FACE_CONNECTIONS,stabilizedFrames,REGIONS} from './face.js';\n"+app;
+   app=app.replace('./video.js','./face-video.js?v=mesh478').replace('./charts.js','./charts.js?v=mesh478');
+   app="import {appendFaceHeatmaps} from '../../src/face-heatmap.js?v=mesh478';\nimport {appendFaceClinical} from '../../src/face-clinical.js?v=mesh478';\nimport {FACE_IDS,FACE_CONNECTIONS,stabilizedFrames,REGIONS} from './face.js';\n"+app;
    const heatmapInsertion='  const dt = data.meta.times.slice(1)';
    if(!app.includes(heatmapInsertion))throw Error('Face render changed: review mobility-map integration.');
    app=app.replace(heatmapInsertion,"  if(session.mode==='face'){appendFaceHeatmaps(container,data,{FACE_IDS,FACE_CONNECTIONS,stabilizedFrames});appendFaceClinical(container,data,{FACE_IDS,FACE_CONNECTIONS,REGIONS});}\n"+heatmapInsertion);
@@ -60,8 +64,8 @@ export async function addNav(path){
 
 
    await writeFile(path.replace(/index\.html$/,'src/face-app.js'),clinicalCopy(app));
-   for(const name of await readdir(src)){if(!name.endsWith('.js'))continue;const content=await readFile(src+name,'utf8');await writeFile(src+name,content.replace(/(\.\/face\.js)(?:\?[^"'\s]*)?/g,'$1?v=blink1'));}
-   html=html.replace(/src="\.\/src\/app\.js[^\"]*"/,'src="./src/face-app.js?v=blink1"');
+   for(const name of await readdir(src)){if(!name.endsWith('.js'))continue;const content=await readFile(src+name,'utf8');await writeFile(src+name,content.replace(/(\.\/face\.js)(?:\?[^"'\s]*)?/g,'$1?v=mesh478'));}
+   html=html.replace(/src="\.\/src\/app\.js[^\"]*"/,'src="./src/face-app.js?v=mesh478"');
  }
  if(html.includes('aria-label="Type de mesure"')){
   html=html.replace(/(<nav[^>]*aria-label="Type de mesure"[^>]*>)([\s\S]*?)(<\/nav>)/,(_,open,links,close)=>open+links+(links.includes('gait.html')?'':`<a href="${base}gait.html">GaitScan</a>`)+(links.includes('dynamic.html')?'':`<a href="${base}dynamic.html">Posture dynamique</a>`)+close);
