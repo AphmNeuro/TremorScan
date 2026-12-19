@@ -1,17 +1,31 @@
-# Orientation de la main
+# Orientation et reconstruction 3D de la main
 
-La détection existante fournit simultanément les 21 repères image et les 21 repères 3D estimés par MediaPipe. Aucune inférence supplémentaire n'est effectuée. Les coordonnées 3D sont celles du modèle, pas des mesures obtenues par une caméra de profondeur.
+Les 21 repères image et les 21 repères 3D estimés sont récupérés lors de la même inférence MediaPipe Hand Landmarker. Aucun nouveau modèle ni serveur n'est ajouté. La profondeur provient d'une estimation monoculaire : ce n'est pas une mesure de caméra de profondeur, ni une reconstruction métrique validée.
 
-Axes rouges projetés : X, base auriculaire vers base index (17 → 5) ; Y, poignet vers base majeur (0 → 9). Les angles image tiennent compte de la largeur et de la hauteur réelles de la vidéo. Ils ne sont pas nécessairement orthogonaux en projection.
+## Repères et vue 3D
 
-Rotation longitudinale : Y normalisé dans les coordonnées 3D du modèle ; X est la composante de 17 → 5 orthogonale à Y. Référence transversale : produit vectoriel de Y et de l'axe optique Z. L'angle signé est atan2 du produit de X avec les deux directions de cette base. Ce repère suit l'orientation de la paume relativement à la caméra. Sans repères de l'avant-bras, il ne permet pas d'isoler un angle articulaire de pronation–supination ni de séparer tous les couplages hors plan.
+Les 21 repères du squelette sont conservés et exportables. X transversal et Y longitudinal sont complétés par la normale Z. C, moyenne du poignet et des quatre bases des doigts, et M, moyenne des quatre bases, sont deux points calculés ; ils ne sont pas de nouvelles observations indépendantes. La vue 3D est centrée sur le poignet et normalisée. Elle permet une lecture temporelle, un déplacement de caméra et l'affichage des trajectoires des doigts. Aucune distance en cm ne doit être déduite de cette vue.
 
-Géométries dégénérées, paume quasi sur la tranche, axe longitudinal quasi aligné sur l'objectif et normales des deux triangles de paume discordantes sont exclus. Les angles sont déroulés ; les sauts de plus de 60° entre observations séparées d'au plus 150 ms sont exclus. La géométrie à elle seule ne garantit pas la fiabilité des repères 3D.
+## Orientation rigide multi-repères
 
-Chaque signal angulaire réutilise la reconstruction temporelle et Welch existants : portions continues d'au moins quatre secondes, durée cumulée de six secondes, aucune interpolation de longue lacune, bande sélectionnée limitée à 40 % de la cadence traitée. Un pic angulaire exige les critères de périodicité existants, au moins 75 % d'images exploitables et l'absence de pic concurrent important. Les axes partagent des repères et ne constituent pas des observations anatomiques indépendantes. La détection reste exploratoire, sans probabilité de confiance calibrée.
+Le calcul utilise les cinq points de paume 0, 5, 9, 13 et 17. Les doigts articulés restent visibles mais ne servent pas à ajuster une paume rigide : leur flexion ne doit pas créer une rotation globale. La référence est une forme de paume représentative des distances inter-repères normalisées sur la séquence ; en cas d'égalité, l'observation temporelle centrale est privilégiée.
 
-Amplitude angulaire équivalente à une sinusoïde : 2√2 × racine de l'intégrale de la DSP dans ±max(0,5 Hz, résolution de Welch) autour du pic. Unité : degré crête à crête. Cette amplitude diffère de l'étendue totale brute du mouvement.
+La rotation optimale entre référence et observation est ajustée par quaternion, avec retrait de la translation et d'une variation uniforme d'échelle. Le résidu quadratique relatif porte sur les repères ajustés. Un résidu <= 0,035 accepte les cinq points. Sinon les cinq ajustements laissant chacun un point de côté sont évalués ; le meilleur peut être retenu avec quatre points et un résidu <= 0,06. Variation d'échelle admissible : 0,65 à 1,55. Ces seuils sont des contrôles géométriques heuristiques, pas des probabilités de confiance clinique.
 
-Tests : rotations rigides synthétiques à 3, 5, 8 et 12 Hz, amplitude connue, translation seule, orientation dans le plan, déroulement des angles et lacunes. Tutoriel vidéo réel : extraction des coordonnées 3D, affichage et CSV ; sans référence instrumentale d'angle, ce test ne valide pas la précision clinique. Comparaison synchronisée avec capteur inertiel ou suivi optique et vérification sur de vrais iPhone restent nécessaires.
+L'axe longitudinal est dirigé du poignet vers M. L'axe transversal provient des quatre bases, par contraste spatial centré, puis est orthogonalisé ; Z est leur produit vectoriel. Le logarithme de la rotation relative, projeté sur ces trois axes de référence, donne les composantes angulaires. Elles ne sont pas trois angles articulaires indépendants ni des angles d'Euler. Pour de grands mouvements simultanés, les composantes sont couplées. Sans repères d'avant-bras, la pronation–supination anatomique ne peut pas être isolée.
+
+Les paumes dégénérées, projections presque sur la tranche, petits repères et ajustements incohérents sont exclus. Un changement inter-images supérieur à 60 degrés sur 150 ms ou moins est exclu. Les rotations relatives atteignant 170 degrés sont exclues de l'analyse angulaire pour éviter la discontinuité du logarithme près d'un demi-tour. Elles restent visibles dans la reconstruction brute. Aucun lissage temporel supplémentaire n'atténue le tremblement.
+
+## Analyse fréquentielle et export
+
+Les trois composantes 3D et les deux orientations projetées 2D réutilisent Welch et la gestion des lacunes existants : portions continues >= 4 secondes, total >= 6 secondes, bande limitée à 40 % de la cadence traitée. Au moins 75 % d'images exploitables et les critères spectraux existants sont requis. Une ou deux composantes simultanées sont possibles ; les axes partagent des repères et ne sont pas des validations indépendantes.
+
+Amplitude angulaire équivalente à une sinusoïde : 2√2 fois la racine de l'intégrale de DSP dans ±max(0,5 Hz, résolution de Welch) autour du pic, en degrés crête à crête. Les amplitudes linéaires en cm restent séparées et nécessitent la calibration existante.
+
+Le CSV angulaire conserve les séries, les fréquences, amplitudes, résidus d'ajustement, identifiants des quatre ou cinq points utilisés et temps de référence. La colonne historique angle_unwrapped_deg contient une orientation déroulée pour X/Y image, ou une projection du vecteur de rotation relative pour les trois composantes 3D ; angle_definition distingue ces cas. Les coordonnées 3D du modèle des 21 repères restent dans l'export temporel standard.
+
+## Vérification
+
+Tests numériques : rotations connues autour des trois axes, retrait d'un repère aberrant, déformation incohérente, translation, variation d'échelle, flexion des doigts, fréquences 3/5/8/12 Hz, deux composantes, bruit et lacunes. Tutoriel vidéo réel : extraction, vue interactive, graphiques et CSV, préservation de la fréquence et de l'amplitude linéaire. Sans référence instrumentale ni essai sur iPhone réel, ces tests ne valident pas la précision clinique des angles.
 
 Source : https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker
