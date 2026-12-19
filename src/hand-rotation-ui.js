@@ -13,7 +13,7 @@ export function rotationCSV(data){
 }
 export function appendRotation(card,result,data){
  const section=node('section');section.className='rotation-result';
- section.append(node('h3','Rotation de la main'),node('p','Axes rouges : X transversal, Y longitudinal, Z normal à la paume. Orientation estimée sur cinq repères de paume, avec exclusion d’un repère incohérent si nécessaire. Les angles sont relatifs à une pose de référence ; ils ne mesurent pas isolément la pronation–supination de l’avant-bras.'));const cleanup=[];
+ section.append(node('h3','Rotation de la main'),node('p','Axes rouges : X transversal, Y longitudinal, Z normal à la paume. Angles relatifs à une pose de référence, estimés sur cinq repères de paume. Ils ne mesurent pas isolément la pronation–supination de l’avant-bras. Les occultations, la main sur la tranche et les mouvements de caméra peuvent fausser ces estimations.'),node('p','Amplitude angulaire : équivalent sinusoïdal crête à crête calculé autour du pic spectral. Les lacunes prolongées sont exclues.'));const cleanup=[];
  const track=data.tracks.find(t=>t.id===result.id);if(track)cleanup.push(appendHand3D(section,track));
  for(const key of ['roll','pitch','yaw','y','x']){
   const a=result.rotation?.find(a=>a.axis===key);if(!a)continue;
@@ -22,10 +22,10 @@ export function appendRotation(card,result,data){
   group.append(node('strong',text),node('p',`${a.status}. Orientation disponible sur ${Math.round(a.coverage*100)} % des images traitées.`));
   if(a.frequencies.length===2)group.append(node('p','Deux composantes angulaires présentes ; une relation harmonique reste possible.'));
   if(a.analysis){const details=node('details'),box=node('div'),c=node('canvas'),s=node('canvas');box.className='chart';details.append(node('summary','Voir l’angle et son spectre'));c.setAttribute('aria-label',labels[key]+' au cours du temps');c.setAttribute('role','img');s.setAttribute('aria-label','Spectre angulaire '+key);s.setAttribute('role','img');
-   const g=a.analysis.grid;box.append(c,node('p','Variation angulaire autour de la médiane de la portion continue affichée. Les lacunes prolongées sont exclues.'),s,node('p','Spectre de l’orientation ; les fréquences sont recherchées dans la bande sélectionnée.'));details.append(box);group.append(details);
+   const g=a.analysis.grid;box.append(node('h4','Variation angulaire (°)'),c,node('p',''),node('h4','Spectre angulaire (°²/Hz)'),s,node('p',''));details.append(box);group.append(details);
    const center=g.values.slice().sort((x,y)=>x-y)[Math.floor(g.values.length/2)];cleanup.push(plot(c,g.times,g.values.map(v=>v-center),{ylabel:'Angle (°)'}));
    const ids=a.analysis.spec.freq.map((f,i)=>f>=a.analysis.band[0]&&f<=a.analysis.band[1]?i:-1).filter(i=>i>=0);cleanup.push(plot(s,ids.map(i=>a.analysis.spec.freq[i]),ids.map(i=>a.analysis.spec.power[i]),{xlabel:'Fréquence (Hz)',ylabel:'Puissance (°²/Hz)',markers:a.frequencies}));
   }section.append(group);
  }
- section.append(node('p','Amplitude issue de la puissance autour du pic, équivalente à une sinusoïde. Les rotations hors plan sont estimées par le modèle 3D ; occultations, main sur la tranche et mouvement de caméra peuvent fausser le résultat.'));const button=node('button','Exporter les angles (CSV)');button.type='button';button.onclick=()=>download(rotationCSV({...data,results:[result]}),`tremorscan-rotation-main-${result.id}.csv`);section.append(button);card.append(section);return cleanup;
+ const button=node('button','Exporter les angles (CSV)');button.type='button';button.onclick=()=>download(rotationCSV({...data,results:[result]}),`tremorscan-rotation-main-${result.id}.csv`);section.append(button);card.append(section);return cleanup;
 }

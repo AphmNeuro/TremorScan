@@ -1,5 +1,5 @@
 import {bindTutorial} from './tutorials.js?v=1';
-import {appendRotation} from './hand-rotation-ui.js?v=pose3d1';
+import {appendRotation} from './hand-rotation-ui.js?v=clinicaldark1';
 import {calibrateResults} from './calibration.js?v=1';
 import { VideoSession } from "./video.js?v=pose3d1";
 import { overlay, plot } from "./charts.js?v=pose3d1";
@@ -197,13 +197,13 @@ function render() {
       card.append(metrics);
       const box = node("div", undefined, "chart"), c = node("canvas");
       c.setAttribute("role", "img"); c.setAttribute("aria-label", "Spectre du mouvement");
-      box.append(node("h3", "Fréquences présentes dans le mouvement"), c, node("p", "Touchez le graphique pour lire une valeur."));
+      box.append(node("h3", "Spectre du déplacement (pixels²/Hz)"), c, node("p", ""));
       card.append(box);
       const motion = node("details"), mc = node("canvas");
-      motion.append(node("summary", "Voir le mouvement au cours du temps"));
+      motion.append(node("summary", "Signal de déplacement (pixels)"));
       const motionBox = node("div", undefined, "chart");
       mc.setAttribute("role", "img"); mc.setAttribute("aria-label", "Déplacement au cours du temps");
-      motionBox.append(mc, node("p", "Déplacement du point représentatif sur la portion continue affichée, en pixels. Le spectre peut regrouper plusieurs portions séparées."));
+      motionBox.append(mc, node("p", "Repère représentatif · portion continue."));
       motion.append(motionBox); card.append(motion);
       container.append(card);
       const ids = a.spec.freq.map((f,i) => f >= a.band[0] && f <= a.band[1] ? i : -1).filter(i=>i>=0);
