@@ -198,3 +198,8 @@ Le maillage complet du modèle est conservé et affiché : 468 points de surface
 ### Relecture 3D du visage et présentation scientifique
 
 La vue des 478 repères permet rotation du maillage, lecture/pause, ralentissement 0,25×/0,5×, sélection et pas image par image. Les coordonnées existantes sont réutilisées sans nouvelle inférence. Les couleurs de mobilité sont celles du bilan 2D. Les yeux affichent séparément les pics spectraux retenus et le taux moyen de fermeture en Hz. Le thème sombre est partagé par les cinq modules, avec figures sur fond clair pour préserver leurs annotations ; les paragraphes redondants sont réduits. Tests : tests/face-view3d.test.mjs, tests/face-view3d-ui.mjs et tests/theme-ui.mjs.
+
+
+### Akinésie / Bradykinésie — index–pouce
+
+Nouveau module `tapping.html` : acquisition → suivi des 21 repères → passage/correction des fermetures → résultats. Réutilise VideoSession en suivi seul, sans calcul de tremblement ni recherche de gommette. Courbes d’écartement, X/Y du bout de l’index par rapport au poignet et profondeur relative estimée ; curseur vidéo et relecture 3D. Cadence, amplitude relative, vitesses moyennes, variabilité et évolution fin/début ; aucun score clinique ni délai d’initiation sans signal de départ. Exports des résultats/cycles, signaux et 21 points. Méthode : `docs/tapping.md`. Tests : `tests/tapping.test.mjs` et `tests/tapping-ui.mjs`. La vidéo réelle existante vérifie le pipeline de suivi ; elle ne valide pas les cycles d’une vraie tâche de tapotement.
