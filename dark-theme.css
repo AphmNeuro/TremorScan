@@ -1,0 +1,31 @@
+/* Shared scientific interface; camera images and measured data keep their colours. */
+:root:root{color-scheme:dark;--ink:#e7edf3;--muted:#aebdcb;--teal:#70d5c6;--line:#35475a;--bg:#111c29;--white:#1a2939;--soft:#23374a;--surface:#1a2939;--action:#176879;--plot:#f5f8fa}
+html body{background:var(--bg);color:var(--ink)}
+body h1{color:var(--ink);font-size:clamp(30px,4vw,46px);letter-spacing:-1.2px}
+body h2,body h3,body h4{color:var(--ink)}
+body .panel,body .result-card{background:var(--surface);border-color:var(--line);box-shadow:0 6px 24px #00000012}
+body header > .brand{font-size:24px;max-width:none;text-align:left;color:var(--ink)}
+body select{font:inherit;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;max-width:100%}
+body .brand-icon{background:var(--action);color:#fff}body .tag{background:var(--soft);color:var(--ink)}
+body .primary,body button.primary,body .mode-navigation a[aria-current],body .modes a[aria-current],body #dp-steps li[aria-current=step],body .point-tools button[aria-pressed=true],body #dp-chart-spectrum[aria-pressed=true],body #dp-chart-time[aria-pressed=true]{background:var(--action);color:#fff;border-color:#368494}
+body .primary:hover,body button.primary:hover{background:#207d8d}
+body button,body .secondary,body input:not([type=checkbox]):not([type=radio]):not([type=range]),body select,body textarea,body #file::file-selector-button{background:var(--soft);color:var(--ink);border-color:var(--line)}
+body button:hover:not(:disabled),body .secondary:hover{background:#304b61}
+body button:disabled{opacity:.55}body input::placeholder,body textarea::placeholder{color:#a5b6c6}
+body button:focus-visible,body a:focus-visible,body summary:focus-visible,body input:focus-visible,body select:focus-visible{outline:3px solid #e8ba72;outline-offset:3px}
+body input[type=range],body input[type=checkbox],body input[type=radio],body progress{accent-color:var(--teal)}
+body .mode-navigation a,body .modes a{background:var(--surface);color:var(--ink);border-color:var(--line)}
+body .mode-navigation a:hover,body .modes a:hover{background:var(--soft)}
+body .intro p,body .fine,body .rotation-result p{color:var(--muted)}body .eyebrow,body .intro strong{color:var(--teal)}
+body .reliability,body .success{background:#203f40;color:#c5eee6}body .warning{background:#3d3321;color:#f4d59e;border-color:#bc9556}body .error{background:#432b30;color:#ffd2cc;border-color:#b16b69}
+body .amplitude-result{background:#203442;border-color:var(--line)}body .gait-primary article{background:var(--soft)}
+body .table-scroll th,body .table-scroll td{border-color:var(--line)}body .skip:focus{background:var(--surface);color:var(--ink)}
+/* Canvas plot labels use dark ink in the renderer; retain a light measurement surface. */
+body .chart canvas,body #gait-chart,body #dp-chart{background:var(--plot);border-radius:8px}
+body .face-mask-figure > svg,body .face-result-mask{background:var(--plot);border-radius:10px;padding:8px}
+body #posture-example svg{background:var(--plot)}
+body .event-contact{background:#145e4b;color:#fff}body .event-off{background:#d6ad70;color:#172734}
+body .event-contact[aria-pressed=true],body .event-off[aria-pressed=true]{outline:2px solid #e8ba72}
+body .hand-view3d,body .landmark-view3d{background:#142333;border-color:var(--line)}
+@media(max-width:600px){body .panel,body .result-card{padding:20px 16px;border-radius:16px}body .mode-navigation{gap:8px}body .mode-navigation a{padding:9px 14px}body .frequency{font-size:52px}}
+@media print{:root:root{color-scheme:light;--bg:#fff;--surface:#fff;--ink:#173a46;--muted:#526773;--teal:#087f8c;--soft:#edf3f5;--line:#ccd7df}body .panel,body .result-card{box-shadow:none}body .mode-navigation{display:none}}

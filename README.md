@@ -193,3 +193,8 @@ Les mêmes 21 repères sont exploités, sans ajouter de faux points anatomiques.
 ### Visage : 478 repères
 
 Le maillage complet du modèle est conservé et affiché : 468 points de surface et 10 d’iris, sans nouvelle inférence. Les 478 points sont exportés et inclus dans la carte de mobilité. Les ancres, le comptage des clignements et les groupes anatomiques d’analyse fréquentielle sont préservés. Méthode et limites : `docs/face-mesh.md`.
+
+
+### Relecture 3D du visage et présentation scientifique
+
+La vue des 478 repères permet rotation du maillage, lecture/pause, ralentissement 0,25×/0,5×, sélection et pas image par image. Les coordonnées existantes sont réutilisées sans nouvelle inférence. Les couleurs de mobilité sont celles du bilan 2D. Les yeux affichent séparément les pics spectraux retenus et le taux moyen de fermeture en Hz. Le thème sombre est partagé par les cinq modules, avec figures sur fond clair pour préserver leurs annotations ; les paragraphes redondants sont réduits. Tests : tests/face-view3d.test.mjs, tests/face-view3d-ui.mjs et tests/theme-ui.mjs.
