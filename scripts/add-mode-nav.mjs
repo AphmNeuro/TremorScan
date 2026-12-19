@@ -69,14 +69,11 @@ export async function addNav(path){
    for(const name of await readdir(src)){if(!name.endsWith('.js'))continue;const content=await readFile(src+name,'utf8');await writeFile(src+name,content.replace(/(\.\/(?:face|face-mask|face-export|charts)\.js)(?:\?[^"'\s]*)?/g,'$1?v=face3deye1'));}
    html=html.replace(/src="\.\/src\/app\.js[^\"]*"/,'src="./src/face-app.js?v=face3deye1"');
  }
- if(html.includes('aria-label="Type de mesure"')){
-  html=html.replace(/(<nav[^>]*aria-label="Type de mesure"[^>]*>)([\s\S]*?)(<\/nav>)/,(_,open,links,close)=>open+links+(links.includes('gait.html')?'':`<a href="${base}gait.html">GaitScan</a>`)+(links.includes('dynamic.html')?'':`<a href="${base}dynamic.html">Posture dynamique</a>`)+close);
-  await writeFile(path,html);return;
- }
- const nav=`<nav aria-label="Type de mesure" style="display:flex;gap:24px;flex-wrap:wrap;margin:20px 0"><a href="${base}"${face?'':' aria-current="page"'}>Main</a><a href="${base}visage/"${face?' aria-current="page"':''}>Visage</a><a href="${base}posture.html">Posture</a><a href="${base}gait.html">GaitScan</a><a href="${base}dynamic.html">Posture dynamique</a></nav>`;
- // External stylesheet required by the existing CSP; no inline styles.
- html=html.replace(/(<main[^>]*>)/,'$1'+nav.replace(' style="display:flex;gap:24px;flex-wrap:wrap;margin:20px 0"',' class="mode-navigation"'));
- html=html.replace('</head>','<link rel="stylesheet" href="'+base+'navigation.css?v=1"></head>');
+ const current=face?'Visage':path.endsWith('tapping.html')?'Akinésie / Bradykinésie':path.endsWith('posture.html')?'Posture':path.endsWith('gait.html')?'GaitScan':path.endsWith('dynamic.html')?'Posture dynamique':'Main';
+ const items=[['Main',base],['Akinésie / Bradykinésie',base+'tapping.html'],['Visage',base+'visage/'],['Posture',base+'posture.html'],['GaitScan',base+'gait.html'],['Posture dynamique',base+'dynamic.html']];
+ const nav='<nav aria-label="Type de mesure" class="mode-navigation">'+items.map(([name,href])=>'<a href="'+href+'"'+(name===current?' aria-current="page"':'')+'>'+name+'</a>').join('')+'</nav>';
+ if(html.includes('aria-label="Type de mesure"'))html=html.replace(/<nav[^>]*aria-label="Type de mesure"[^>]*>[\s\S]*?<\/nav>/,nav);else html=html.replace(/(<main[^>]*>)/,'$1'+nav);
+ if(!html.includes('navigation.css'))html=html.replace('</head>','<link rel="stylesheet" href="'+base+'navigation.css?v=1"></head>');
  await writeFile(path,html);
 }
 for(const path of process.argv.slice(2))await addNav(path);
