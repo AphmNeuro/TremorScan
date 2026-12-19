@@ -188,3 +188,8 @@ Le module Visage ajoute un comptage temporel des fermetures de chaque œil et de
 ### Vue 3D de la main
 
 Les mêmes 21 repères sont exploités, sans ajouter de faux points anatomiques. La vue interactive affiche X/Y/Z et deux centres dérivés C/M, avec lecture temporelle et trajectoires. L’orientation rigide est ajustée aux cinq repères de paume par quaternion, avec rejet possible d’un point aberrant. Les trois composantes angulaires restent des estimations relatives au modèle monoculaire, pas des angles articulaires validés. Tests spécifiques : `tests/hand-pose3d.test.mjs` et tutoriel réel `tests/hand-rotation-ui.mjs`.
+
+
+### Visage : 478 repères
+
+Le maillage complet du modèle est conservé et affiché : 468 points de surface et 10 d’iris, sans nouvelle inférence. Les 478 points sont exportés et inclus dans la carte de mobilité. Les ancres, le comptage des clignements et les groupes anatomiques d’analyse fréquentielle sont préservés. Méthode et limites : `docs/face-mesh.md`.
