@@ -183,3 +183,8 @@ Le tutoriel Visage conserve les images et la cadence de la vidéo de 11 s fourni
 Le module Main réutilise les repères 3D de la détection pour estimer les oscillations angulaires : axes rouges X/Y, rotation longitudinale relative à la caméra, une ou deux composantes lorsqu’étayées, amplitude angulaire équivalente et CSV dédié. L’amplitude linéaire et ses exigences de calibration restent distinctes. Méthode et limites : `docs/hand-rotation.md`.
 
 Le module Visage ajoute un comptage temporel des fermetures de chaque œil et des clignements bilatéraux par minute, avec dénominateur de suivi commun ; les coins internes des yeux 133/362 sont conservés. Une seconde carte affiche les fréquences régionales concordantes sans les confondre avec l’intensité du mouvement. CSV spécifique. Méthode : `docs/face-blinks.md`. Tests numériques : `tests/hand-rotation.test.mjs`, `tests/face-blinks.test.mjs` ; intégration sur tutoriels réels : `tests/hand-rotation-ui.mjs`, `tests/face-clinical-ui.mjs`. Ces essais ne constituent pas une validation instrumentale, clinique ou sur iPhone réel.
+
+
+### Vue 3D de la main
+
+Les mêmes 21 repères sont exploités, sans ajouter de faux points anatomiques. La vue interactive affiche X/Y/Z et deux centres dérivés C/M, avec lecture temporelle et trajectoires. L’orientation rigide est ajustée aux cinq repères de paume par quaternion, avec rejet possible d’un point aberrant. Les trois composantes angulaires restent des estimations relatives au modèle monoculaire, pas des angles articulaires validés. Tests spécifiques : `tests/hand-pose3d.test.mjs` et tutoriel réel `tests/hand-rotation-ui.mjs`.
