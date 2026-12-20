@@ -1,3 +1,4 @@
+export const decimalNumber=value=>Number.isFinite(value)?value.toLocaleString('fr-FR',{useGrouping:false,maximumSignificantDigits:4}):'non disponible';
 import { CONNECTIONS } from "./tracking.js";
 import {palmAxes} from './hand-rotation.js?v=pose3d1';
 import {palmGeometry} from './hand-pose3d.js?v=1';
@@ -65,7 +66,7 @@ export function plot(
   canvas,
   x,
   y,
-  { xlabel = "Temps (s)", ylabel = "", peak = null, markers = peak === null ? [] : [peak], markerUnit = "Hz" } = {},
+  { xlabel = "Temps (s)", ylabel = "", peak = null, markers = peak === null ? [] : [peak], markerUnit = "Hz", decimalY = false } = {},
 ) {
   const draw = () => {
     const w = canvas.clientWidth || 600,
@@ -93,7 +94,7 @@ export function plot(
       c.moveTo(box.l, yy);
       c.lineTo(w - 20, yy);
       c.stroke();
-      c.fillText((ymax - (i * (ymax - ymin)) / 4).toPrecision(2), 2, yy + 4);
+      c.fillText((decimalY?decimalNumber(ymax - (i * (ymax - ymin)) / 4):(ymax - (i * (ymax - ymin)) / 4).toPrecision(2)), 2, yy + 4);
       const xx = xmin + (i * (xmax - xmin)) / 4;
       c.fillText(xx.toFixed(1), X(xx) - 8, h - 27);
     }
@@ -134,7 +135,7 @@ export function plot(
     let i = 0;
     for (let j = 1; j < x.length; j++)
       if (Math.abs(x[j] - v) < Math.abs(x[i] - v)) i = j;
-    const formattedY=Number.isFinite(y[i])?y[i].toPrecision(4):"non disponible";
+    const formattedY=Number.isFinite(y[i])?(decimalY?decimalNumber(y[i]):y[i].toPrecision(4)):"non disponible";
     canvas.title = `${x[i]?.toFixed(2)} · ${formattedY}`;
     canvas.nextElementSibling.textContent = `${xlabel} : ${x[i]?.toFixed(2)} — ${ylabel} : ${formattedY}`;
   };
