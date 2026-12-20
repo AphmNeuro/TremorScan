@@ -18,7 +18,7 @@ Une médiane locale de trois observations est utilisée uniquement pour proposer
 
 Les lacunes de plus de 150 ms séparent les portions et ne deviennent pas des pauses motrices. Une cadence médiane traitée inférieure à 12 images/s ne permet pas de proposition automatique. Si la médiane des intervalles candidats est inférieure à 160 ms, la version refuse la détection au lieu de sauter un mouvement sur deux et de produire un ralentissement artificiel. Ces critères sont heuristiques et n'excluent pas tous les artefacts d'aliasing.
 
-Les minima sont des propositions de fermeture géométrique : la vidéo ne démontre pas à elle seule un contact physique entre les doigts. L'opérateur peut supprimer une proposition ou ajouter une fermeture à l'image affichée, puis valide la série. Chaque correction est tracée dans le CSV.
+Les minima sont des propositions de fermeture géométrique : la vidéo ne démontre pas à elle seule un contact physique entre les doigts. La détection et le calcul des résultats sont automatiques, sans édition ni validation manuelle des fermetures. La main suivie ayant le plus d'observations est sélectionnée par défaut ; le suivi et le passage peuvent être modifiés, puis recalculés.
 
 Un cycle exploitable relie deux fermetures successives et contient une ouverture intermédiaire. Il requiert au moins quatre observations, au moins 160 ms, sans lacune prolongée et une excursion minimale de 0,01 largeur de paume. Les cycles partiels aux extrémités ne sont pas comptés. Le nombre de fermetures diffère donc du nombre d'intervalles complets.
 
@@ -33,6 +33,12 @@ Un cycle exploitable relie deux fermetures successives et contient une ouverture
 
 ## Vérification et limites
 
-Tests numériques : cadences 1/2/4 Hz, amplitude décroissante, bruit, main immobile, pauses, lacunes, horodatages irréguliers, échelle, coordonnées 3D absentes, cadence trop rapide et sous-échantillonnage. Test navigateur avec le tutoriel Main existant : import/décodage, vraie inférence, quatre courbes, 3D, correction et CSV. Ce support n'est pas une vidéo de référence de tapotement ; aucune exactitude clinique de comptage n'est revendiquée sur cette base.
+Tests numériques : cadences 1/2/4 Hz, amplitude décroissante, bruit, main immobile, pauses, lacunes, horodatages irréguliers, échelle, coordonnées 3D absentes, cadence trop rapide et sous-échantillonnage. Test navigateur avec le tutoriel Main existant : import/décodage, vraie inférence, quatre courbes, spectrogramme, 3D et CSV. Ce support n'est pas une vidéo de référence de tapotement ; aucune exactitude clinique de comptage n'est revendiquée sur cette base.
 
 Validation ultérieure : vidéos réelles de tâche index–pouce, annotation indépendante des cycles et des pauses, référence d'amplitude/vitesse, répétabilité selon téléphone, angle, occlusion et cadence. Les contacts peuvent masquer les extrémités ; le modèle peut estimer des points erronés malgré une géométrie plausible. Profondeur et amplitudes restent dépendantes du modèle et de la perspective. Safari sur iPhone réel n'a pas été validé dans cet environnement.
+
+## Spectrogramme
+
+Distance pouce–index normalisée, grille temporelle régulière par interpolation linéaire contrôlée. Les valeurs absentes et les lacunes dépassant le minimum de 150 ms et 2,6 intervalles médians séparent les portions. Cadence retenue : inverse du percentile 90 des intervalles, plafonnée à 120 Hz. Fenêtres de Hann de 4 s avec retrait de tendance linéaire, recouvrement 50 %. Bande de 0,5 Hz au minimum de 6 Hz et 40 % de la cadence traitée. Résolution effective 0,25 Hz ; le remplissage de zéros ne l'améliore pas.
+
+Pic retenu : rapport au fond médian ≥8, concentration à ±0,5 Hz ≥35 %, puissance du pic multipliée par la résolution >0,00001 largeur de paume² ; fréquence globale concordante à ±0,5 Hz sur au moins la moitié des fenêtres. Critères heuristiques, sans confiance statistique calibrée. Les harmoniques et les variations de cadence peuvent différer du comptage des cycles. Spectrogramme en dB relatifs au maximum de l'essai, échelle fixe −40 à 0 dB ; les zones sans fenêtre restent vierges. Export de la puissance linéaire par temps et fréquence.
